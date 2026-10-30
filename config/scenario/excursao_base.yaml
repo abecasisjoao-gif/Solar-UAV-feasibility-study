@@ -1,0 +1,97 @@
+# Ficheiro de cenario: excursao base.
+#
+# Cenario ilustrativo para a Fase um, excursao em plano vertical a partir
+# de um loiter de vigilancia, para observar um alvo de incendio a uma
+# distancia r do ponto de loiter. Os valores geograficos e temporais sao
+# exemplos plausiveis para um cenario de vigilancia de incendios em
+# Portugal continental, a ajustar pelo utilizador conforme o caso de estudo.
+# Estes parametros ficam neste ficheiro separado e nao na aeronave, para que o mesmo cenario possa ser corrido com qualquer aeronave.
+
+scenario:
+  name: "excursao_base"
+  description: "Excursao de vigilancia a partir de loiter, cenario ilustrativo"
+
+# Data e localizacao de referencia do cenario, relevantes para as fases
+# com modelo solar, nas fases dois e tres.
+date_location:
+  date:
+    value: "2026-08-15"
+    units: date
+    source: "Ilustrativo, epoca de maior risco de incendio em Portugal continental"
+  latitude:
+    value: 40.33
+    units: deg
+    source: "Ilustrativo, regiao da Serra da Estrela"
+  longitude:
+    value: -7.61
+    units: deg
+    source: "Ilustrativo, regiao da Serra da Estrela"
+
+# Geometria da excursao de observacao.
+excursion:
+  # Raio de excursao a partir do ponto de loiter ate ao alvo.
+  radius_r:
+    value: 10000.0
+    units: m
+    source: "Ilustrativo, alcance tipico de vigilancia visual ou termica de incendios"
+  # Altura maxima admissivel no instante de observacao do alvo.
+  observation_altitude_h_obs:
+    value: 500.0
+    units: m
+    source: "Ilustrativo, altura reduzida para deteccao e confirmacao do foco"
+
+# Parametros do loiter de vigilancia, ponto de partida e regresso da excursao.
+loiter:
+  altitude_h_loiter:
+    value: 1000.0
+    units: m
+    source: "Ilustrativo, altura de loiter tipica de vigilancia de longa duracao"
+  speed_v_loiter:
+    value: 9.0
+    units: m/s
+    source: "Ilustrativo, proximo da velocidade de cruzeiro do AtlantikSolar"
+
+# Ambiente solar do cenario, usado pelo modelo de ceu limpo em
+# src/physics/solar.py nas fases dois e tres. Nao pertence a aeronave.
+solar_environment:
+  # Turbidez de Linke TLK, valor tipico de ceu limpo para Portugal continental.
+  linke_turbidity_tlk:
+    value: 3.0
+    units: dimensionless
+    source: "Ilustrativo, turbidez de Linke tipica de ceu limpo em Portugal continental, ordem de grandeza 3"
+  # Indice de ceu limpo climatologico kc, derating medio face ao ceu limpo.
+  # Por omissao 1, ceu limpo, usado para a validacao da Fase zero.
+  clearness_index_kc:
+    value: 1.0
+    units: dimensionless
+    source: "Por omissao, ceu limpo, kc igual a 1. Um valor menor aproxima o ceu real climatologico"
+
+# Carga eletrica de sistema do cenario, independente da aeronave escolhida.
+system:
+  # ESTIMATIVA. Carga constante de avionica e payload, autopiloto, sensores
+  # e comunicacoes, tipica de um UAV pequeno. Pressuposto aceite.
+  constant_load_power:
+    value: 5.0
+    units: W
+    source: "ESTIMATIVA, ordem de grandeza tipica de avionica e payload de um UAV pequeno, pressuposto aceite"
+
+# Parametros do Bloco D, tempo de resposta, ver src/sim/response_time.py.
+response:
+  # ESTIMATIVA. Latencia de radio: tempo entre o alerta ser emitido pela
+  # deteccao e a ordem de excursao chegar ao drone e ser reconhecida.
+  # Placeholder de ordem de grandeza para uma ligacao alem da linha de
+  # vista com retransmissao, deteccao a tasking a uplink a ack. Nao inclui
+  # ainda um termo dependente do alcance, ligacao direta contra
+  # retransmissao. Pressuposto aceite.
+  command_latency_s:
+    value: 30.0
+    units: s
+    source: "ESTIMATIVA, latencia de tasking e uplink numa ligacao alem da linha de vista, pressuposto aceite"
+  # Velocidade de dash nominal do troco de saida da excursao de resposta,
+  # como fracao de flight_envelope.v_max da aeronave. Usada para o numero
+  # de topo e para a curva de tempo de resposta contra raio; o varrimento
+  # de velocidade cobre de v_loiter ate perto de v_max em torno deste valor.
+  dash_speed_fraction:
+    value: 0.9
+    units: dimensionless
+    source: "ESTIMATIVA, dash perto do limite do envelope sem o encostar, pressuposto aceite"
