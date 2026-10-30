@@ -1,0 +1,73 @@
+# Ficheiro de cenario sintetico, apenas para testes automaticos.
+#
+# Valores com margem folgada face aos limites da aeronave sintetica em
+# aircraft_test.yaml, para que a convergencia do otimizador nos testes
+# nao dependa de um ajuste fino perto da fronteira de viabilidade.
+
+scenario:
+  name: "cenario_teste"
+  description: "Cenario sintetico para testes automaticos da Fase um"
+
+date_location:
+  date:
+    value: "2026-08-15"
+    units: date
+    source: "Sintetico, teste"
+  latitude:
+    value: 40.33
+    units: deg
+    source: "Sintetico, teste"
+  longitude:
+    value: -7.61
+    units: deg
+    source: "Sintetico, teste"
+
+excursion:
+  radius_r:
+    value: 3000.0
+    units: m
+    source: "Sintetico, teste"
+  observation_altitude_h_obs:
+    value: 800.0
+    units: m
+    source: "Sintetico, teste"
+
+loiter:
+  altitude_h_loiter:
+    value: 1000.0
+    units: m
+    source: "Sintetico, teste"
+  speed_v_loiter:
+    value: 9.0
+    units: m/s
+    source: "Sintetico, teste"
+  radius_r_loiter:
+    value: 100.0
+    units: m
+    source: "Sintetico, teste, raio apertado de loiter para a Fase tres"
+
+solar_environment:
+  linke_turbidity_tlk:
+    value: 3.0
+    units: dimensionless
+    source: "Sintetico, teste"
+  clearness_index_kc:
+    value: 1.0
+    units: dimensionless
+    source: "Sintetico, teste"
+
+system:
+  constant_load_power:
+    value: 5.0
+    units: W
+    source: "Sintetico, teste"
+
+response:
+  command_latency_s:
+    value: 30.0
+    units: s
+    source: "Sintetico, teste, latencia de radio do Bloco D"
+  dash_speed_fraction:
+    value: 0.9
+    units: dimensionless
+    source: "Sintetico, teste, fracao de v_max para o dash de resposta"

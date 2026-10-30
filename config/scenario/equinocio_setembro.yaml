@@ -1,0 +1,61 @@
+# Ficheiro de cenario: equinocio de setembro.
+#
+# Cenario da Fase zero, para reproduzir a autonomia publicada do LEEUAV no
+# equinocio de setembro, tese da Parada, 2016, campo
+# reference_performance.endurance_reference_b de config/aircraft/leeuav.yaml,
+# cerca de 10 horas. Mesma estrutura do cenario equinocio_marco.yaml, so a
+# data muda.
+
+scenario:
+  name: "equinocio_setembro"
+  description: "Loiter de 24 horas no equinocio de setembro, para a validacao da Fase zero"
+
+date_location:
+  date:
+    value: "2026-09-22"
+    units: date
+    source: "Equinocio de setembro de 2026"
+  latitude:
+    value: 40.33
+    units: deg
+    source: "Ilustrativo, regiao da Serra da Estrela"
+  longitude:
+    value: -7.61
+    units: deg
+    source: "Ilustrativo, regiao da Serra da Estrela"
+
+excursion:
+  radius_r:
+    value: 10000.0
+    units: m
+    source: "Ilustrativo, mantido por compatibilidade de interface, nao usado na Fase zero"
+  observation_altitude_h_obs:
+    value: 500.0
+    units: m
+    source: "Ilustrativo, mantido por compatibilidade de interface, nao usado na Fase zero"
+
+loiter:
+  altitude_h_loiter:
+    value: 1300.0
+    units: m
+    source: "Tese Parada, 2016, altitude de referencia da condicao de ensaio da potencia de cruzeiro do LEEUAV"
+  speed_v_loiter:
+    value: 7.53
+    units: m/s
+    source: "Tese Parada, 2016, velocidade de cruzeiro nominal do LEEUAV"
+
+solar_environment:
+  linke_turbidity_tlk:
+    value: 3.0
+    units: dimensionless
+    source: "Ilustrativo, turbidez de Linke tipica de ceu limpo em Portugal continental, ordem de grandeza 3"
+  clearness_index_kc:
+    value: 1.0
+    units: dimensionless
+    source: "Ceu limpo, kc igual a 1, usado deliberadamente na validacao da Fase zero"
+
+system:
+  constant_load_power:
+    value: 5.0
+    units: W
+    source: "ESTIMATIVA, ordem de grandeza tipica de avionica e payload de um UAV pequeno, pressuposto aceite"

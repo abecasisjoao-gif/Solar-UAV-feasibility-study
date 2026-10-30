@@ -1,0 +1,98 @@
+# Ficheiro de cenario: validacao contra a tese da Parada.
+#
+# Cenario dedicado a Fase zero, para reproduzir as autonomias publicadas pela
+# Parada, 2016, para o LEEUAV. E um cenario de validacao e nao de operacao,
+# montado na condicao exata da tese: equinocio de marco, localizacao
+# de referencia da Parada, Pampilhosa da Serra, altura de loiter de 1300 m e
+# velocidade de cruzeiro eficiente do LEEUAV, 7.53 m/s. Com esta condicao a
+# Fase zero tem hipotese de reproduzir as 7.5 horas de autonomia no equinocio
+# de marco. Estes parametros pertencem ao cenario.
+
+scenario:
+  name: "validacao_parada"
+  description: "Validacao da Fase zero contra a autonomia publicada pela Parada, equinocio de marco"
+
+# Data e localizacao de referencia, na condicao da tese da Parada.
+date_location:
+  # Equinocio de marco, condicao das 7.5 horas de autonomia publicadas pela Parada.
+  date:
+    value: "2026-03-20"
+    units: date
+    source: "Equinocio de marco, condicao de autonomia de referencia da Parada, 2016"
+  # Latitude da Pampilhosa da Serra, localizacao de referencia da Parada.
+  latitude:
+    value: 40.05
+    units: deg
+    source: "Pampilhosa da Serra, localizacao de referencia da tese Parada, 2016"
+  # Longitude da Pampilhosa da Serra.
+  longitude:
+    value: -7.95
+    units: deg
+    source: "Pampilhosa da Serra, localizacao de referencia da tese Parada, 2016"
+
+# Geometria da excursao. Nao usada na Fase zero, mantida para o ficheiro ser um
+# cenario valido para qualquer fase. Valores iguais aos do cenario base.
+excursion:
+  radius_r:
+    value: 10000.0
+    units: m
+    source: "Nao usado na Fase zero, valor do cenario base"
+  observation_altitude_h_obs:
+    value: 500.0
+    units: m
+    source: "Nao usado na Fase zero, valor do cenario base"
+
+# Loiter na condicao de cruzeiro eficiente do LEEUAV da tese da Parada.
+loiter:
+  # Altura de loiter, altitude de referencia de cruzeiro da Parada.
+  altitude_h_loiter:
+    value: 1300.0
+    units: m
+    source: "Tese Parada, 2016, altitude de referencia de cruzeiro"
+  # Velocidade de loiter, velocidade de cruzeiro eficiente do LEEUAV da Parada.
+  # O cenario base usa 9 m/s, mais proximo do AtlantikSolar.
+  speed_v_loiter:
+    value: 7.53
+    units: m/s
+    source: "Tese Parada, 2016, velocidade de cruzeiro do LEEUAV"
+
+# Ambiente solar, ceu limpo para a validacao, como na Parada.
+solar_environment:
+  # Turbidez de Linke, ceu limpo para Portugal continental.
+  linke_turbidity_tlk:
+    value: 3.0
+    units: dimensionless
+    source: "Ceu limpo tipico para Portugal continental, ordem de grandeza 3"
+  # Indice de ceu limpo kc igual a 1, ceu limpo puro, para a reproducao ser limpa.
+  clearness_index_kc:
+    value: 1.0
+    units: dimensionless
+    source: "Ceu limpo puro, kc igual a 1, para a validacao ser reprodutivel"
+
+# Carga de sistema, avionica e payload do LEEUAV na condicao da Parada.
+system:
+  # Carga constante de avionica e payload. Da tabela 5.8 da Parada, avionica cerca
+  # de 4.8 por cento e payload cerca de 3.6 por cento dos 61.5 W de cruzeiro, ou seja
+  # cerca de 5.2 W no total, o resto dos 61.5 W sendo propulsao.
+  constant_load_power:
+    value: 5.2
+    units: W
+    source: "Tese Parada, 2016, tabela 5.8, avionica e payload, cerca de 5.2 W dos 61.5 W de cruzeiro"
+
+# Alvos de validacao da Fase zero, grandezas inequivocas do modelo solar de ceu limpo
+# na condicao de referencia acima, verificadas de forma independente, em vez da
+# autonomia maxima limitada por armazenamento da Parada, de definicao propria dificil
+# de replicar ao certo. Ver a nota de cabecalho de src/phases/phase0_reproduce.py.
+validation_reference:
+  # Pico de irradiancia global horizontal de ceu limpo ao meio-dia solar, equinocio
+  # de marco, Pampilhosa da Serra, 1300 m, turbidez de Linke 3.
+  peak_irradiance_reference:
+    value: 853.0
+    units: W/m**2
+    source: "Verificacao independente do modelo de ceu limpo r.sun na condicao de referencia, equinocio de marco, banda 850 a 855 W/m2"
+  # Irradiacao diaria, integral da irradiancia global horizontal de ceu limpo ao
+  # longo do dia, mesma condicao de referencia.
+  daily_irradiation_reference:
+    value: 6.16
+    units: kWh/m**2
+    source: "Verificacao independente do modelo de ceu limpo r.sun na condicao de referencia, equinocio de marco, banda 6.1 a 6.2 kWh/m2/dia"
