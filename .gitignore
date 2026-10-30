@@ -1,0 +1,33 @@
+# ambiente e caches
+uav-traj/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# saídas de corridas
+results/
+*_out/
+*.sql
+*.db
+IPOPT.out
+
+# sistema
+.DS_Store
+Thumbs.db
+
+# dados externos: gerados por data/build_risco_pontos.py a partir do portal
+# ICNF, nao versionados (ver data/README.md). O script, o YAML de risco e o
+# ficheiro de proveniencia _fonte.md e que garantem a reproducao.
+data/risco_pontos.csv
+data/risco_pontos_fonte.md
+data/_icnf_raw_centroids.csv
+# latex
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.toc
+relatorio/*.lof
+relatorio/*.lot
+relatorio/*.fls
+relatorio/*.fdb_latexmk
