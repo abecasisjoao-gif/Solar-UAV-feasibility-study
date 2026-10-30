@@ -1,0 +1,297 @@
+# Ficheiro de parametros de aeronave: AtlantikSolar.
+#
+# Plataforma de referencia. Valores retirados dos artigos do ETH Zurich sobre
+# o AtlantikSolar (Oettershagen et al.), com excecao dos campos assinalados
+# como PROVISORIO, que ficam a null ate serem confirmados.
+
+# Estrutura: cada campo folha e um mapa com "value", "units" e "source".
+# Um campo com "value: null" esta por preencher e leva o marcador PROVISORIO
+
+
+
+
+aircraft:
+  name: "AtlantikSolar"
+  reference: "Oettershagen et al., ETH Zurich, artigos sobre o AtlantikSolar"
+
+# Geometria da aeronave.
+geometry:
+  # Envergadura, dada nos artigos do ETH.
+  wingspan:
+    value: 5.69
+    units: m
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Area alar S. Corda 0.305 m vezes envergadura 5.69 m. Coerente com lambda 18.5.
+  wing_area:
+    value: 1.735
+    units: m**2
+    source: "JFR 81h, tabela de parametros, corda 0.305 m vezes envergadura 5.69 m"
+
+# Massa da aeronave.
+mass:
+  # Massa total, tabela de parametros do JFR 81h, com baterias sem carga.
+  total_mass:
+    value: 6.93
+    units: kg
+    source: "JFR 81h, tabela de parametros, com baterias sem carga"
+  # Massa da bateria, tabela do JFR 81h. 60 celulas Panasonic NCR18650b a 251 Wh/kg.
+  battery_mass:
+    value: 2.92
+    units: kg
+    source: "JFR 81h, tabela de parametros. 60 celulas Panasonic NCR18650b, coerente com 720 Wh"
+  # ESTIMATIVA estrutural. Massa maxima de descolagem que o airframe suporta, muito
+  # menor do que a aerodinamica sozinha permitiria. Derivada da massa total de
+  # projeto acima, 6.93 kg, mais a carga maxima de payload referida nos artigos ETH
+  # Zurich sobre o AtlantikSolar, o que da uma massa maxima de descolagem na ordem
+  # dos 7.5 a 8 kg. Adotado o limite inferior conservador. Usada no estudo de
+  # dimensionamento de bateria para rejeitar tamanhos de bateria que o airframe nao
+  # aguenta, ver src/sim/battery_sizing.py. Limite estrutural: pressuposto aceite,
+  # sem dados diretos do fabricante ou da estrutura.
+  max_takeoff_mass:
+    value: 7.5
+    units: kg
+    source: "ESTIMATIVA, massa total de projeto JFR 81h (6.93 kg) mais carga maxima de payload dos artigos ETH Zurich sobre o AtlantikSolar, na ordem dos 7.5 a 8 kg, limite inferior conservador adotado, limite estrutural pressuposto aceite"
+
+# Coeficientes aerodinamicos usados no modelo de ponto-massa.
+# PROVISORIO em todos os campos, nao inventados, a preencher pelo utilizador
+# a partir dos artigos ETH Zurich sobre o AtlantikSolar.
+aerodynamics:
+  # C_D0 do modelo parabolico C_D = C_D0 + k C_L^2, montado como no JFR 81h: arrasto
+  # de perfil da asa MH139-F do XFoil mais o parasita C_D,par = 0.074 Re^-0.2 da eq. 8.
+  # Perfil lido no XFoil, Cd 0.01177 a Re 180000 e C_L 0.8534, o C_L de cruzeiro.
+  # Parasita a esse Reynolds cerca de 0.0066. Total 0.01837. Coerente com o metodo do
+  # paper. A diferenca para os 45 W nominais de cruzeiro e a carga de avionica e payload,
+  # que e potencia de sistema e nao entra neste C_D0 de propulsao.
+  cd0:
+    value: 0.01837
+    units: dimensionless
+    source: "XFoil MH139-F, Cd de perfil 0.01177 a Re 180000 e C_L 0.8534, mais C_D,par 0.0066 do JFR 81h eq. 8"
+  # Fator de arrasto induzido k, em C_D = C_D0 + k C_L^2. Calculado de 1/(pi e0 lambda),
+  # com Oswald e0 = 0.92 e alongamento lambda = 18.5, ambos dados no JFR 81h eq. 9.
+  induced_drag_factor_k:
+    value: 0.0187
+    units: dimensionless
+    source: "Calculado, 1/(pi*0.92*18.5) do JFR 81h eq. 9, Oswald 0.92 e lambda 18.5"
+  # ESTIMATIVA operacional. Limite inferior de C_L admissivel, permite planeio.
+  cl_min:
+    value: 0.0
+    units: dimensionless
+    source: "ESTIMATIVA operacional, pressuposto aceite"
+  # Limite superior de C_L admissivel. Derivado do equilibrio de voo a velocidade de
+  # perda, 7.4 m/s, C_L = 2 m g / (rho v^2 S). C_L de cruzeiro a 8.6 m/s ronda 0.86.
+  cl_max:
+    value: 1.17
+    units: dimensionless
+    source: "Derivado do equilibrio de voo a velocidade de perda 7.4 m/s do JFR 81h"
+  # Densidade do ar de referencia. Nivel do mar, atmosfera padrao. Rever se o cenario
+  # fixar uma altitude de operacao diferente.
+  air_density_reference:
+    value: 1.225
+    units: kg/m**3
+    source: "Atmosfera padrao ao nivel do mar, pressuposto aceite"
+
+# Propulsao.
+propulsion:
+  # Eficiencia propulsiva agregada eta_p, de potencia eletrica a propulsiva. E o
+  # eta_prop do JFR 81h, que combina helice, caixa, motor e controlador.
+  propulsive_efficiency_eta_p:
+    value: 0.62
+    units: dimensionless
+    source: "JFR 81h, tabela de eficiencias, eta_prop combinado helice, caixa, motor e controlador"
+  # ESTIMATIVA. Potencia eletrica maxima do motor, nao dada no JFR 81h. A potencia de
+  # voo nivelado ronda 45 W, a de subida e bastante superior. Valor de arranque, pressuposto aceite.
+  power_max:
+    value: 150.0
+    units: W
+    source: "ESTIMATIVA, nao dada no JFR 81h, pressuposto aceite"
+
+# Bateria.
+battery:
+  # Capacidade nominal da bateria Li-Ion, dada nos artigos do ETH.
+  capacity_energy:
+    value: 720.0
+    units: W*h
+    source: "Artigos ETH Zurich, AtlantikSolar, bateria Li-Ion"
+  # ASSUNCAO. Energia inicial da bateria no inicio da excursao. Assume carga cheia,
+  # 720 Wh convertidos a joules, 720 vezes 3600. Rever se o cenario partir de outra carga.
+  initial_energy_e0:
+    value: 2592000.0
+    units: J
+    source: "ASSUNCAO, carga cheia, 720 Wh em joules, pressuposto aceite"
+  # ASSUNCAO. Reserva minima de energia, 20 por cento da capacidade, criterio de seguranca.
+  reserve_energy_e_res:
+    value: 518400.0
+    units: J
+    source: "ASSUNCAO, 20 por cento de 720 Wh, criterio de seguranca pressuposto aceite"
+  # Densidade energetica da bateria, para o acoplamento massa-energia do estudo de
+  # dimensionamento, ver src/physics/battery.py: massa da bateria igual a energia a
+  # dividir por esta densidade. Especificacao nominal da celula, nao da bateria completa
+  # com involucro e eletronica, coerente com o comentario de mass.battery_mass acima, 60
+  # celulas Panasonic NCR18650b. Aumentar a bateria aumenta a massa por esta relacao.
+  energy_density_wh_per_kg:
+    value: 251.0
+    units: W*h/kg
+    source: "Especificacao nominal da celula Panasonic NCR18650b, referida no comentario de mass.battery_mass, JFR 81h"
+
+# Envelope de voo, limites de caixa e de trajeto usados na otimizacao.
+# PROVISORIO em todos os campos, a preencher pelo utilizador.
+flight_envelope:
+  # Velocidade aerodinamica minima, velocidade de perda dada no JFR 81h.
+  v_min:
+    value: 7.4
+    units: m/s
+    source: "JFR 81h, tabela de parametros, velocidade de perda"
+  # ESTIMATIVA. Velocidade maxima, do limite superior do envelope 75 km/h.
+  v_max:
+    value: 20.8
+    units: m/s
+    source: "ESTIMATIVA, 75 km/h do envelope de velocidade global, pressuposto aceite"
+  # ESTIMATIVA operacional. Angulo de trajetoria minimo, cerca de menos 15 graus.
+  gamma_min:
+    value: -0.262
+    units: rad
+    source: "ESTIMATIVA operacional, cerca de -15 graus, pressuposto aceite"
+  # ESTIMATIVA operacional. Angulo de trajetoria maximo, cerca de 15 graus.
+  gamma_max:
+    value: 0.262
+    units: rad
+    source: "ESTIMATIVA operacional, cerca de 15 graus, pressuposto aceite"
+  # ESTIMATIVA estrutural. Fator de carga maximo. Estrutura leve de alto alongamento,
+  # cargas admissiveis limitadas, referido no JFR 81h. Valor conservador, pressuposto aceite.
+  load_factor_max_n:
+    value: 2.0
+    units: dimensionless
+    source: "ESTIMATIVA estrutural, estrutura leve de alto alongamento, pressuposto aceite"
+  # ESTIMATIVA operacional. Altura minima admissivel, dependente do cenario.
+  h_min:
+    value: 100.0
+    units: m
+    source: "ESTIMATIVA operacional, dependente do cenario, pressuposto aceite"
+  # ESTIMATIVA operacional. Altura maxima admissivel, dependente do cenario.
+  h_max:
+    value: 3000.0
+    units: m
+    source: "ESTIMATIVA operacional, dependente do cenario, pressuposto aceite"
+
+# Sistema solar fotovoltaico, usado nas fases dois e tres.
+solar:
+  # Area de paineis solares, dada nos artigos do ETH.
+  panel_area:
+    value: 1.4
+    units: m**2
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Potencia de pico dos paineis, dada nos artigos do ETH.
+  panel_peak_power:
+    value: 280.0
+    units: W
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Eficiencia da celula solar, dada nos artigos do ETH.
+  cell_efficiency:
+    value: 0.235
+    units: dimensionless
+    source: "Artigos ETH Zurich, AtlantikSolar, eficiencia de celula 23.5 por cento"
+  # Eficiencia por area do array, ja inclui celula e packing. Os 280 W de pico do
+  # array publicado ja sao medidos ao nivel do array montado, empacotamento
+  # incluido, por isso este campo, e nao cell_efficiency acima, e o ponto de
+  # partida correto da cadeia de recolha. Multiplicar cell_efficiency por um fator
+  # de packing em separado, por cima deste valor, duplicaria o packing.
+  areal_efficiency:
+    value: 0.200
+    units: dimensionless
+    source: "280 W de pico do array sobre 1.4 m2 vezes 1000 W/m2, artigos ETH Zurich, JFR 81h, ja inclui celula e packing"
+  # Perda por as celulas seguirem um perfil com curvatura, valor medido em
+  # bancada. Ressalvas: e o valor de 2020 e varia entre 0.926 e 0.961 conforme
+  # o ano, porque depende da fracao difusa; e derivado para array horizontal, e em
+  # plano inclinado da 0.954 aos 20 graus e 0.950 aos 40; e o PanelNormalComp trata
+  # o painel como um plano de normal unica, quando um painel curvo a pranchar tem
+  # uma distribuicao de normais.
+  camber:
+    value: 0.958
+    units: dimensionless
+    source: "Medido em bancada, valor de 2020, varia entre 0.926 e 0.961 conforme o ano e a fracao difusa"
+  # Eficiencia de seguimento do ponto de potencia maxima, escalar conservador.
+  # Valores medidos: assente 0.9999, manobra a 30 graus por segundo 0.9976, bordo
+  # de nuvem 5 por cento em 10 ms 0.9624, bordo de nuvem a 100 W/m2 e 60 graus
+  # 0.9393. O escalar e uma simplificacao de um comportamento condicional, pressuposto
+  # aceite, e nenhum destes valores inclui sombreamento parcial.
+  mppt_tracking:
+    value: 0.97
+    units: dimensionless
+    source: "Escalar conservador sobre medicoes em bancada de quatro condicoes medidas, assente, manobra, e dois bordos de nuvem"
+  # ESTIMATIVA. Perda por as celulas estarem mais quentes do que as condicoes
+  # padrao. Marcador de que isto deve ser uma funcao da temperatura da celula e
+  # nao um escalar fixo, pressuposto aceite como escalar.
+  temperature_derate:
+    value: 0.90
+    units: dimensionless
+    source: "ESTIMATIVA, marcador ate existir uma funcao da temperatura da celula, pressuposto aceite"
+  # ESTIMATIVA. Perda do conversor buck entre o MPPT e a bateria. O conversor
+  # existe e ainda nao foi medido na bancada, uma lacuna assumida da cadeia. Este
+  # placeholder e um limite superior otimista ate la.
+  conversion:
+    value: 0.93
+    units: dimensionless
+    source: "ESTIMATIVA, PROVISORIO, placeholder de limite superior otimista ate a medicao de bancada do conversor buck"
+
+# Valores de desempenho publicados, usados como referencia de validacao na Fase zero.
+reference_performance:
+  # Potencia de voo nivelado nominal, dada nos artigos do ETH. Ver aviso no topo do ficheiro.
+  cruise_power_nominal:
+    value: 45.0
+    units: W
+    source: "Artigos ETH Zurich, AtlantikSolar, potencia de voo nivelado nominal"
+  # Limite inferior da banda de potencia de cruzeiro, dado nos artigos do ETH.
+  cruise_power_band_min:
+    value: 40.0
+    units: W
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Limite superior da banda de potencia de cruzeiro, dado nos artigos do ETH.
+  cruise_power_band_max:
+    value: 46.0
+    units: W
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Velocidade de cruzeiro nominal, dada na tabela de parametros do JFR 81h.
+  cruise_speed_nominal:
+    value: 8.6
+    units: m/s
+    source: "JFR 81h, tabela de parametros, velocidade de cruzeiro"
+  # Limite inferior da banda de velocidade de cruzeiro, dado nos artigos do ETH.
+  cruise_speed_band_min:
+    value: 8.3
+    units: m/s
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Limite superior da banda de velocidade de cruzeiro, dado nos artigos do ETH.
+  cruise_speed_band_max:
+    value: 9.0
+    units: m/s
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Limite inferior do envelope de velocidade global, dado nos artigos do ETH.
+  flight_envelope_speed_min_kmh:
+    value: 30.0
+    units: km/h
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # Limite superior do envelope de velocidade global, dado nos artigos do ETH.
+  flight_envelope_speed_max_kmh:
+    value: 75.0
+    units: km/h
+    source: "Artigos ETH Zurich, AtlantikSolar"
+  # PROVISORIO. Potencia de subida nominal, nao fornecida para o AtlantikSolar.
+  climb_power_nominal:
+    value: null
+    units: W
+    source: "PROVISORIO, nao fornecido nos artigos ETH Zurich consultados"
+  # PROVISORIO. Altitude de referencia dos ensaios publicados.
+  reference_altitude:
+    value: null
+    units: m
+    source: "PROVISORIO, nao fornecido nos artigos ETH Zurich consultados"
+  # PROVISORIO. Autonomia de referencia publicada, primeiro valor, para validacao na Fase zero.
+  endurance_reference_a:
+    value: null
+    units: h
+    source: "PROVISORIO, preencher a partir dos artigos ETH Zurich"
+  # PROVISORIO. Autonomia de referencia publicada, segundo valor, para validacao na Fase zero.
+  endurance_reference_b:
+    value: null
+    units: h
+    source: "PROVISORIO, preencher a partir dos artigos ETH Zurich"

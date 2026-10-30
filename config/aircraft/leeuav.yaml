@@ -1,0 +1,293 @@
+# Ficheiro de parametros de aeronave: LEEUAV.
+#
+# Plataforma secundaria de validacao cruzada. Valores da tese de mestrado de
+# Parada, 2016, sobre o LEEUAV, configuracao de 5 m de envergadura.
+#
+# NOTA sobre fontes. Existe um documento anterior, Ramos 2015, que descreve um
+# exemplar de 4.5 m de envergadura e alongamento 13.5. Esse era um prototipo
+# anterior. A tese da Parada, que e a referencia do projeto, aumentou a
+# envergadura para 5 m. Este ficheiro segue a Parada, 5 m, de forma coerente.
+#
+# AVISO IMPORTANTE: a potencia de cruzeiro de 61.5 W e do LEEUAV, nao do
+# AtlantikSolar. Para o AtlantikSolar a referencia e 45 W nominais. Trocar
+# estes dois numeros sobrecarrega qualquer calculo de autonomia em cerca de
+# 35 por cento.
+#
+# Estrutura: cada campo folha e um mapa com "value", "units" e "source".
+# Campos marcados ESTIMATIVA ou ASSUNCAO nao vem diretamente da tese, foram
+# derivados ou assumidos e devem ser revistos. Os nomes de campos e as unidades
+# sao identicos aos de atlantiksolar.yaml, so os valores mudam.
+
+aircraft:
+  name: "LEEUAV"
+  reference: "Parada, tese de mestrado, 2016, sobre o LEEUAV, configuracao de 5 m"
+
+# Geometria da aeronave.
+geometry:
+  # Envergadura, aumentada para 5 m na tese da Parada, seccao 3.3.
+  wingspan:
+    value: 5.0
+    units: m
+    source: "Tese Parada, 2016, seccao 3.3, envergadura aumentada para 5 m"
+  # Area alar S, cerca de 167 dm2 na tese da Parada. Corda media 0.33 m, alongamento cerca de 15.
+  wing_area:
+    value: 1.67
+    units: m**2
+    source: "Tese Parada, 2016, area alar 167 dm2, corda media 0.33 m"
+
+# Massa da aeronave.
+mass:
+  # Massa total, distribuicao de peso da tabela 3.19 da Parada, 6007 g com carga extra.
+  total_mass:
+    value: 6.0
+    units: kg
+    source: "Tese Parada, 2016, tabela 3.19, massa total 6007 g com carga extra"
+  # Massa da bateria, duas baterias, tabela 3.19 da Parada.
+  battery_mass:
+    value: 0.702
+    units: kg
+    source: "Tese Parada, 2016, tabela 3.19, duas baterias, 702 g"
+  # ESTIMATIVA estrutural. Massa maxima de descolagem que o airframe suporta. A
+  # tese da Parada nao da uma massa maxima de descolagem separada da massa total
+  # de projeto acima, que ja inclui carga extra (tabela 3.19), por isso aplica-se
+  # a mesma margem estrutural proporcional adotada para o AtlantikSolar, cerca de
+  # 8.2 por cento acima da massa total de projeto, ver max_takeoff_mass em
+  # atlantiksolar.yaml. Usada no estudo de dimensionamento de bateria para rejeitar
+  # tamanhos de bateria que o airframe nao aguenta, ver src/sim/battery_sizing.py.
+  # Limite estrutural: pressuposto aceite.
+  max_takeoff_mass:
+    value: 6.49
+    units: kg
+    source: "ESTIMATIVA, mesma margem estrutural proporcional do AtlantikSolar (cerca de 8.2 por cento) aplicada a massa total de projeto da tese Parada 2016 (6.0 kg, tabela 3.19), a tese nao especifica uma massa maxima de descolagem separada, limite estrutural pressuposto aceite"
+
+# Coeficientes aerodinamicos usados no modelo de ponto-massa.
+aerodynamics:
+  # C_D0 da polar parabolica C_D = C_D0 + k C_L^2, AJUSTADO para reproduzir a potencia
+  # de cruzeiro da Parada. Nao se usa o C_D0 3D a sustentacao nula de 0.104, porque com
+  # camber esse valor torna a parabola simples arrastada de mais, dando razao sustentacao
+  # sobre arrasto perto de 10 e cruzeiro de cerca de 95 W. A tabela 5.8 da Parada da os
+  # 61.5 W de cruzeiro como potencia total de estagio, dos quais 91.6 por cento, cerca de
+  # 56.3 W, sao propulsao, e o resto avionica e payload, que entram como carga de sistema
+  # no cenario. Com k fisico e C_D0 0.047, a propulsao a 7.53 m/s da 56.3 W e a razao
+  # sustentacao sobre arrasto maxima da cerca de 14.3, coerente com o 14.09 publicado.
+  cd0:
+    value: 0.047
+    units: dimensionless
+    source: "AJUSTADO para reproduzir a propulsao de cruzeiro 56.3 W da tabela 5.8 da Parada a 7.53 m/s"
+  # Fator de arrasto induzido k, de 1/(pi e lambda) com alongamento cerca de 15 e Oswald
+  # 0.8. Fisico, ao contrario de um k mais baixo que nao respeitaria o limite de arrasto
+  # induzido. Usado em conjunto com o C_D0 ajustado, ver a nota do C_D0 acima.
+  induced_drag_factor_k:
+    value: 0.026
+    units: dimensionless
+    source: "1/(pi*0.8*15) do alongamento cerca de 15 da Parada, Oswald 0.8, verificado contra o cruzeiro"
+  # ESTIMATIVA operacional. Limite inferior de C_L admissivel, permite planeio.
+  # Angulo de sustentacao nula -9.33 graus na tabela da Parada.
+  cl_min:
+    value: 0.0
+    units: dimensionless
+    source: "ESTIMATIVA operacional, pressuposto aceite"
+  # Limite superior de C_L admissivel, C_Lmax 3D da tabela aerodinamica da Parada.
+  cl_max:
+    value: 1.6
+    units: dimensionless
+    source: "Tese Parada, 2016, C_Lmax 3D estimado por extrapolacao"
+  # Densidade do ar de referencia. Altitude de cruzeiro de 1300 m da condicao de
+  # ensaio da potencia de cruzeiro, atmosfera padrao. Rever conforme o cenario.
+  air_density_reference:
+    value: 1.085
+    units: kg/m**3
+    source: "Atmosfera padrao a 1300 m, altitude de ensaio da potencia de cruzeiro da Parada"
+
+# Propulsao.
+propulsion:
+  # Eficiencia propulsiva agregada eta_p em cruzeiro, tabela 4.7 da Parada, total de
+  # ESC, motor e helice. Em subida este valor desce para cerca de 0.379.
+  propulsive_efficiency_eta_p:
+    value: 0.559
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 4.7, eficiencia propulsiva total em cruzeiro"
+  # ESTIMATIVA. Potencia eletrica maxima do motor, tomada como a potencia eletrica de
+  # subida de 410.3 W da tabela 5.8 da Parada, como limite superior, pressuposto aceite.
+  power_max:
+    value: 410.3
+    units: W
+    source: "ESTIMATIVA, potencia eletrica de subida 410.3 W da tabela 5.8 da Parada, como limite"
+
+# Bateria.
+battery:
+  # Capacidade nominal, duas baterias Hyperion G3 VX 3S de 4200 mAh a 11.1 V, 46.62 Wh
+  # cada, total 93.24 Wh, tabela 5.6 da Parada.
+  capacity_energy:
+    value: 93.24
+    units: W*h
+    source: "Tese Parada, 2016, tabela 5.6, duas baterias de 46.62 Wh, total 93.24 Wh"
+  # ASSUNCAO. Energia inicial da bateria no inicio da excursao, carga cheia, 93.24 Wh
+  # convertidos a joules, 93.24 vezes 3600. Rever se o cenario partir de outra carga.
+  initial_energy_e0:
+    value: 335664.0
+    units: J
+    source: "ASSUNCAO, carga cheia, 93.24 Wh em joules, pressuposto aceite"
+  # ASSUNCAO. Reserva minima de energia, 20 por cento da capacidade, criterio de seguranca.
+  reserve_energy_e_res:
+    value: 67133.0
+    units: J
+    source: "ASSUNCAO, 20 por cento de 93.24 Wh, criterio de seguranca pressuposto aceite"
+  # Densidade energetica da bateria, para o acoplamento massa-energia do estudo de
+  # dimensionamento, ver src/physics/battery.py: massa da bateria igual a energia a
+  # dividir por esta densidade. Calculada das duas grandezas ja dadas pela tese da
+  # Parada acima, capacity_energy a dividir por battery_mass, tecnologia LiPo Hyperion
+  # G3 VX 3S, nao uma especificacao de celula isolada como no AtlantikSolar.
+  energy_density_wh_per_kg:
+    value: 132.8
+    units: W*h/kg
+    source: "Calculado, capacity_energy dividida por battery_mass, tese Parada 2016, LiPo Hyperion G3 VX 3S"
+
+# Envelope de voo, limites de caixa e de trajeto usados na otimizacao.
+flight_envelope:
+  # ESTIMATIVA. Velocidade aerodinamica minima, velocidade de perda calculada de
+  # C_Lmax 1.6, area 1.67, massa 6.0 e densidade a 1300 m, cerca de 6.4 m/s.
+  v_min:
+    value: 6.4
+    units: m/s
+    source: "ESTIMATIVA, velocidade de perda calculada do equilibrio de voo, dados da Parada"
+  # ESTIMATIVA. Velocidade aerodinamica maxima admissivel.
+  v_max:
+    value: 21.0
+    units: m/s
+    source: "ESTIMATIVA operacional, pressuposto aceite"
+  # ESTIMATIVA operacional. Angulo de trajetoria minimo, cerca de menos 15 graus.
+  gamma_min:
+    value: -0.262
+    units: rad
+    source: "ESTIMATIVA operacional, cerca de -15 graus, pressuposto aceite"
+  # ESTIMATIVA operacional. Angulo de trajetoria maximo, cerca de 15 graus.
+  gamma_max:
+    value: 0.262
+    units: rad
+    source: "ESTIMATIVA operacional, cerca de 15 graus, pressuposto aceite"
+  # ESTIMATIVA estrutural. Fator de carga maximo. Estrutura leve, valor conservador, pressuposto aceite.
+  load_factor_max_n:
+    value: 2.5
+    units: dimensionless
+    source: "ESTIMATIVA estrutural, estrutura leve, pressuposto aceite"
+  # ESTIMATIVA operacional. Altura minima admissivel, dependente do cenario.
+  h_min:
+    value: 100.0
+    units: m
+    source: "ESTIMATIVA operacional, dependente do cenario, pressuposto aceite"
+  # ESTIMATIVA operacional. Altura maxima admissivel, dependente do cenario.
+  h_max:
+    value: 2000.0
+    units: m
+    source: "ESTIMATIVA operacional, dependente do cenario, pressuposto aceite"
+
+# Sistema solar fotovoltaico, usado nas fases dois e tres.
+solar:
+  # Area de paineis solares, 52 celulas SunPower C60 de 125 por 125 mm, area util
+  # de recolha cerca de 0.80 m2, layout da seccao 3 da Parada.
+  panel_area:
+    value: 0.80
+    units: m**2
+    source: "Tese Parada, 2016, 52 celulas SunPower C60 de 125 mm, area de recolha cerca de 0.80 m2"
+  # ESTIMATIVA. Potencia de pico dos paineis, calculada de area 0.80 vezes 1000 W/m2
+  # vezes eficiencia de celula 0.226, cerca de 180 W. Pressuposto aceite.
+  panel_peak_power:
+    value: 180.0
+    units: W
+    source: "ESTIMATIVA, 0.80 m2 vezes 1000 W/m2 vezes 0.226, pressuposto aceite"
+  # Eficiencia da celula solar, SunPower C60, ate 22.6 por cento na tese da Parada.
+  cell_efficiency:
+    value: 0.226
+    units: dimensionless
+    source: "Tese Parada, 2016, celulas SunPower C60, eficiencia ate 22.6 por cento"
+  # Eficiencia por area do array, celulas SunPower C60, tabela 5.1 da Parada.
+  areal_efficiency:
+    value: 0.20
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1, celulas SunPower C60"
+  # Perda por as celulas seguirem um perfil com curvatura, tabela 5.1 da Parada.
+  camber:
+    value: 0.90
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1"
+  # Eficiencia de seguimento do ponto de potencia maxima, tabela 5.1 da Parada.
+  mppt_tracking:
+    value: 0.92
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1"
+  # A temperatura ja esta dobrada na eficiencia por area da tabela 5.1 da Parada,
+  # por isso este fator fica em 1.0, para nao a contar duas vezes.
+  temperature_derate:
+    value: 1.0
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1, temperatura ja incluida em areal_efficiency, fator neutro para nao contar duas vezes"
+  # A conversao ja esta dobrada na cadeia da tabela 5.1 da Parada, por isso este
+  # fator fica em 1.0, para nao a contar duas vezes.
+  conversion:
+    value: 1.0
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1, conversao ja incluida na cadeia, fator neutro para nao contar duas vezes"
+
+# Valores de desempenho publicados, usados como referencia de validacao na Fase zero.
+reference_performance:
+  # Potencia de cruzeiro, tabela 5.8 da Parada. Ver aviso no topo do ficheiro.
+  cruise_power_nominal:
+    value: 61.5
+    units: W
+    source: "Tese Parada, 2016, tabela 5.8, potencia de cruzeiro"
+  # PROVISORIO. Limite inferior da banda de potencia de cruzeiro, a Parada da um valor unico.
+  cruise_power_band_min:
+    value: null
+    units: W
+    source: "PROVISORIO, a tese Parada 2016 da apenas o valor nominal, nao uma banda"
+  # PROVISORIO. Limite superior da banda de potencia de cruzeiro, a Parada da um valor unico.
+  cruise_power_band_max:
+    value: null
+    units: W
+    source: "PROVISORIO, a tese Parada 2016 da apenas o valor nominal, nao uma banda"
+  # Velocidade de cruzeiro nominal, dada na tese da Parada.
+  cruise_speed_nominal:
+    value: 7.53
+    units: m/s
+    source: "Tese Parada, 2016, LEEUAV"
+  # PROVISORIO. Limite inferior da banda de velocidade de cruzeiro, a Parada da um valor unico.
+  cruise_speed_band_min:
+    value: null
+    units: m/s
+    source: "PROVISORIO, a tese Parada 2016 da apenas o valor nominal, nao uma banda"
+  # PROVISORIO. Limite superior da banda de velocidade de cruzeiro, a Parada da um valor unico.
+  cruise_speed_band_max:
+    value: null
+    units: m/s
+    source: "PROVISORIO, a tese Parada 2016 da apenas o valor nominal, nao uma banda"
+  # PROVISORIO. Limite inferior do envelope de velocidade global, nao dado como banda.
+  flight_envelope_speed_min_kmh:
+    value: null
+    units: km/h
+    source: "PROVISORIO, nao fornecido como banda na tese Parada, 2016"
+  # PROVISORIO. Limite superior do envelope de velocidade global, nao dado como banda.
+  flight_envelope_speed_max_kmh:
+    value: null
+    units: km/h
+    source: "PROVISORIO, nao fornecido como banda na tese Parada, 2016"
+  # Potencia de subida nominal, tabela 5.8 da Parada.
+  climb_power_nominal:
+    value: 410.3
+    units: W
+    source: "Tese Parada, 2016, tabela 5.8, potencia de subida"
+  # Altitude de referencia da condicao de ensaio, dada na tese da Parada.
+  reference_altitude:
+    value: 1300.0
+    units: m
+    source: "Tese Parada, 2016, condicao de ensaio da potencia de cruzeiro"
+  # Autonomia de referencia publicada no equinocio de marco, para validacao na Fase zero.
+  endurance_reference_a:
+    value: 7.5
+    units: h
+    source: "Tese Parada, 2016, LEEUAV, equinocio de marco"
+  # Autonomia de referencia publicada no equinocio de setembro, para validacao na Fase zero, valor aproximado.
+  endurance_reference_b:
+    value: 10.0
+    units: h
+    source: "Tese Parada, 2016, LEEUAV, equinocio de setembro, valor aproximado"

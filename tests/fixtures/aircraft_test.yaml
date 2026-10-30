@@ -1,0 +1,197 @@
+# Ficheiro de aeronave sintetico, apenas para testes automaticos.
+#
+# Nao corresponde a nenhuma aeronave real, nem ao AtlantikSolar nem ao
+# LEEUAV. Todos os valores estao preenchidos com numeros plausiveis de
+# ordem de grandeza correta para um UAV solar de asa longa, para que a
+# Fase um tenha um problema de otimizacao bem definido e completo a
+# correr nos testes, sem depender dos campos PROVISORIO dos ficheiros
+# reais em config/aircraft. Segue a mesma estrutura, campos e unidades
+# desses ficheiros.
+
+aircraft:
+  name: "AeronaveTeste"
+  reference: "Valores sinteticos para testes automaticos, nao correspondem a nenhuma aeronave real"
+
+geometry:
+  wingspan:
+    value: 5.6
+    units: m
+    source: "Sintetico, teste"
+  wing_area:
+    value: 1.5
+    units: m**2
+    source: "Sintetico, teste"
+
+mass:
+  total_mass:
+    value: 6.9
+    units: kg
+    source: "Sintetico, teste"
+  battery_mass:
+    value: 2.9
+    units: kg
+    source: "Sintetico, teste"
+
+aerodynamics:
+  cd0:
+    value: 0.02
+    units: dimensionless
+    source: "Sintetico, teste"
+  induced_drag_factor_k:
+    value: 0.04
+    units: dimensionless
+    source: "Sintetico, teste"
+  cl_min:
+    value: 0.2
+    units: dimensionless
+    source: "Sintetico, teste"
+  cl_max:
+    value: 1.4
+    units: dimensionless
+    source: "Sintetico, teste"
+  air_density_reference:
+    value: 1.225
+    units: kg/m**3
+    source: "Sintetico, densidade ao nivel do mar, ISA"
+
+propulsion:
+  propulsive_efficiency_eta_p:
+    value: 0.7
+    units: dimensionless
+    source: "Sintetico, teste"
+  power_max:
+    value: 200.0
+    units: W
+    source: "Sintetico, teste, com margem folgada para a convergencia do otimizador nos testes"
+
+battery:
+  capacity_energy:
+    value: 720.0
+    units: W*h
+    source: "Sintetico, teste"
+  initial_energy_e0:
+    value: 2592000.0
+    units: J
+    source: "Sintetico, 720 W*h a plena carga, convertido para J"
+  reserve_energy_e_res:
+    value: 400000.0
+    units: J
+    source: "Sintetico, reserva de cerca de 15 por cento da capacidade"
+  energy_density_wh_per_kg:
+    value: 200.0
+    units: W*h/kg
+    source: "Sintetico, teste"
+
+flight_envelope:
+  v_min:
+    value: 7.0
+    units: m/s
+    source: "Sintetico, teste"
+  v_max:
+    value: 15.0
+    units: m/s
+    source: "Sintetico, teste"
+  gamma_min:
+    value: -0.5
+    units: rad
+    source: "Sintetico, teste"
+  gamma_max:
+    value: 0.5
+    units: rad
+    source: "Sintetico, teste"
+  load_factor_max_n:
+    value: 3.0
+    units: dimensionless
+    source: "Sintetico, teste"
+  h_min:
+    value: 100.0
+    units: m
+    source: "Sintetico, teste"
+  h_max:
+    value: 3000.0
+    units: m
+    source: "Sintetico, teste"
+
+solar:
+  panel_area:
+    value: 1.4
+    units: m**2
+    source: "Sintetico, teste, nao usado na Fase um"
+  panel_peak_power:
+    value: 280.0
+    units: W
+    source: "Sintetico, teste, nao usado na Fase um"
+  cell_efficiency:
+    value: 0.235
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+  areal_efficiency:
+    value: 0.20
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+  camber:
+    value: 0.958
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+  mppt_tracking:
+    value: 0.97
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+  temperature_derate:
+    value: 0.90
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+  conversion:
+    value: 0.93
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
+
+reference_performance:
+  cruise_power_nominal:
+    value: 45.0
+    units: W
+    source: "Sintetico, teste, nao usado na Fase um"
+  cruise_power_band_min:
+    value: 40.0
+    units: W
+    source: "Sintetico, teste, nao usado na Fase um"
+  cruise_power_band_max:
+    value: 46.0
+    units: W
+    source: "Sintetico, teste, nao usado na Fase um"
+  cruise_speed_nominal:
+    value: 9.0
+    units: m/s
+    source: "Sintetico, teste, nao usado na Fase um"
+  cruise_speed_band_min:
+    value: 8.3
+    units: m/s
+    source: "Sintetico, teste, nao usado na Fase um"
+  cruise_speed_band_max:
+    value: 9.0
+    units: m/s
+    source: "Sintetico, teste, nao usado na Fase um"
+  flight_envelope_speed_min_kmh:
+    value: 30.0
+    units: km/h
+    source: "Sintetico, teste, nao usado na Fase um"
+  flight_envelope_speed_max_kmh:
+    value: 75.0
+    units: km/h
+    source: "Sintetico, teste, nao usado na Fase um"
+  climb_power_nominal:
+    value: 90.0
+    units: W
+    source: "Sintetico, teste, nao usado na Fase um"
+  reference_altitude:
+    value: 1000.0
+    units: m
+    source: "Sintetico, teste, nao usado na Fase um"
+  endurance_reference_a:
+    value: 12.0
+    units: h
+    source: "Sintetico, teste, nao usado na Fase um"
+  endurance_reference_b:
+    value: 15.0
+    units: h
+    source: "Sintetico, teste, nao usado na Fase um"
