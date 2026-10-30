@@ -1,0 +1,60 @@
+# Ficheiro de risco de incendio, Bloco C, cobertura nacional.
+#
+# DADOS REAIS. Ao contrario de portugal_parametrico.yaml, o campo de risco
+# aqui vem da area ardida historica real: a Cartografia Nacional de Areas
+# Ardidas do ICNF, anos 2011 a 2024, uma camada de poligonos por ano no
+# portal ArcGIS REST publico do ICNF. O script data/build_risco_pontos.py
+# descarrega os poligonos, calcula o centroide de cada um, e agrega numa
+# grelha fina somando a area ardida (ha) como peso, escrevendo
+# data/risco_pontos.csv com colunas lat,lon,weight. Ver
+# data/risco_pontos_fonte.md para a proveniencia completa.
+#
+# O campo espacial resultante e a densidade de area ardida acumulada em
+# catorze anos. Fica dominado pelos grandes incendios de 2017 (Pinhal
+# Interior, Serra da Estrela) e 2018 (Monchique), que dominam o risco de
+# incendio moderno em Portugal continental. A
+# ordenacao relativa que o campo parametrico ilustrativo assumia, interior
+# centro e norte no topo, litoral e sul mais baixos, foi confirmada pelos
+# dados, e este ficheiro usa essa medicao no lugar da suposicao.
+#
+# Regenerar: `python data/build_risco_pontos.py` (com rede), ou
+# `python data/build_risco_pontos.py --from-raw --bin-deg 0.05` para
+# reafinar a grelha a partir do cache local ja descarregado. O CSV nao e
+# versionado, ver data/README.md.
+
+meta:
+  name: portugal_icnf_areaardida
+  description: "Campo de risco de incendio de dados reais, area ardida historica ICNF 2011-2024"
+  crs: "EPSG:4326"
+  source: "ICNF, Cartografia Nacional de Areas Ardidas, https://sigservices.icnf.pt/server/rest/services/BDG/areas_ardidas/MapServer"
+
+# Dominio geografico, Portugal continental, e passo da grelha de amostragem
+# do campo de risco. Igual ao de portugal_parametrico.yaml para os
+# resultados serem comparaveis. Um passo de 0.1 graus sao cerca de 11 km.
+domain:
+  lat_min: 36.96
+  lat_max: 42.16
+  lon_min: -9.55
+  lon_max: -6.19
+  grid_step_deg: 0.1
+
+risk_field:
+  type: pointfile
+  # CSV de colunas lat,lon,weight gerado por data/build_risco_pontos.py.
+  # Caminho relativo a raiz do repositorio.
+  pointfile_path: "data/risco_pontos.csv"
+  # Cada ponto de grelha (celula de 0.05 graus, ~5.6 km, com a area ardida
+  # somada) e espalhado por um nucleo gaussiano deste desvio. 15 km liga
+  # celulas vizinhas do mesmo complexo de incendio e da um campo suave sem
+  # apagar o contraste interior-litoral.
+  pointfile_sigma_km: 15.0
+
+coverage:
+  # Igual a portugal_parametrico.yaml: so muda a fonte do campo de risco.
+  target_response_time_min: 20.0
+  risk_threshold: 0.35
+  covered_risk_target: 0.95
+  candidate_grid_step_deg: 0.15
+  drones_per_zone_on_station: 1
+  drones_per_zone_reserve: 1
+  expected_night_excursions_per_zone: 2

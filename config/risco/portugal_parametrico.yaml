@@ -1,0 +1,69 @@
+# Ficheiro de risco de incendio, Bloco C, cobertura nacional.
+#
+# Distinto dos ficheiros de aeronave e de cenario: nao segue o esquema
+# value / units / source por campo, porque descreve um campo espacial e
+# uma lista de focos, nao um conjunto de grandezas escalares. Carregado
+# por src/sim/coverage.py com params.load_yaml, sem validacao de esquema,
+# e validado a mao nesse modulo.
+#
+# ILUSTRATIVO. O campo de risco abaixo e parametrico, uma soma de focos
+# gaussianos sobre um valor de fundo, com a magnitude relativa dos focos
+# a seguir grosseiramente a ordenacao historica de area ardida por regiao
+# nos registos do ICNF, interior centro e norte no topo, litoral e sul
+# mais baixos, sem fixar valores exatos. Nao e um mapa de risco oficial.
+# Para usar um mapa real, exportar os poligonos das Areas Integradas de
+# Gestao da Paisagem, AIGP, do servico WMS/WFS da DGT, ou qualquer outro mapa, para um CSV de colunas
+# lat,lon,weight em data/, e mudar risk_field.type para pointfile com o
+# caminho desse ficheiro.
+
+meta:
+  name: portugal_parametrico
+  description: "Campo de risco de incendio parametrico e ilustrativo para Portugal continental"
+  crs: "EPSG:4326"
+
+# Dominio geografico, Portugal continental, e passo da grelha de amostragem
+# do campo de risco. Um passo de 0.1 graus sao cerca de 11 km.
+domain:
+  lat_min: 36.96
+  lat_max: 42.16
+  lon_min: -9.55
+  lon_max: -6.19
+  grid_step_deg: 0.1
+
+risk_field:
+  # parametric: baseline mais focos gaussianos. pointfile: le um CSV de
+  # colunas lat,lon,weight e espalha cada ponto por um nucleo gaussiano de
+  # pointfile_sigma_km sobre a grelha.
+  type: parametric
+  baseline: 0.06
+  pointfile_path: "data/risco_pontos.csv"
+  pointfile_sigma_km: 25.0
+  hotspots:
+    - {nome: "Interior Centro, Serra da Estrela e Pinhal Interior", lat: 40.20, lon: -7.75, sigma_km: 45, weight: 1.00}
+    - {nome: "Interior Norte, Tras-os-Montes e Alto Douro",         lat: 41.55, lon: -7.25, sigma_km: 40, weight: 0.85}
+    - {nome: "Centro litoral-interior, pinhal de Leiria e Coimbra",  lat: 40.05, lon: -8.40, sigma_km: 32, weight: 0.80}
+    - {nome: "Serra do Caldeirao e Monchique, Algarve",             lat: 37.30, lon: -8.35, sigma_km: 28, weight: 0.70}
+    - {nome: "Alto Alentejo interior, Portalegre e Nisa",           lat: 39.35, lon: -7.65, sigma_km: 35, weight: 0.55}
+    - {nome: "Peneda-Geres e Minho interior",                       lat: 41.80, lon: -8.15, sigma_km: 28, weight: 0.60}
+
+coverage:
+  # Orcamento de tempo de resposta. O Bloco C inverte o T(r) do Bloco D
+  # para o maior raio de excursao r admissivel com T(r) menor ou igual a
+  # este alvo, ver src/sim/coverage.py e src/sim/response_time.py.
+  target_response_time_min: 20.0
+  # Celulas com risco normalizado abaixo deste limiar nao exigem cobertura.
+  risk_threshold: 0.35
+  # Fracao do risco total exigido, das celulas acima do limiar, que a
+  # colocacao de zonas tem de cobrir para o varrimento guloso parar.
+  covered_risk_target: 0.95
+  # Passo da grelha de centros de zona candidatos, em graus. Mais fino da
+  # melhor colocacao mas mais lento.
+  candidate_grid_step_deg: 0.15
+  # Sintese do numero de drones: por zona, drones em estacao mais reserva
+  # de manutencao e concorrencia. N total e M zonas vezes a soma dos dois.
+  drones_per_zone_on_station: 1
+  drones_per_zone_reserve: 1
+  # Numero de excursoes noturnas que se espera exigir a cada zona numa
+  # noite, para comparar com a capacidade de excursoes noturnas do Bloco D
+  # ao raio r derivado. Se a capacidade ficar abaixo, o resumo assinala.
+  expected_night_excursions_per_zone: 2
