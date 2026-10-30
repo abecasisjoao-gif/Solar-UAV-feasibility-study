@@ -1,0 +1,711 @@
+% Report on the feasibility study: persistent-flight solar UAV for wildfire surveillance.
+% English version of relatorio.tex. Build with: latexmk -pdf report.tex
+% "TODO" comments mark points to review or complete (authorship, institution, references).
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\linespread{1.1}
+\graphicspath{{figuras/}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+
+\title{Feasibility study of a persistent-flight solar UAV\\
+for wildfire surveillance in Portugal\\[0.5em]
+\large Trajectory optimization engine and fleet sizing}
+\author{TODO: author(s) \\ TODO: institution}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report describes a feasibility study of a persistent-flight solar unmanned aerial vehicle (UAV) for wildfire surveillance in mainland Portugal. The study rests on an aircraft-agnostic trajectory simulation and optimization engine, built on Dymos and OpenMDAO, in which every parameter enters through YAML files. Two platforms are analysed with the same fields: the AtlantikSolar as the reference and the LEEUAV as the secondary platform. The engine follows a four-phase fidelity ladder: solar model validation, vertical-plane excursion, twenty-four-hour solar loiter, and three-dimensional loiter with asymmetric banking. On top of that base, four blocks answer the top-level question, \emph{how many drones, in how many zones, guarantee a response in under $T$ minutes, given an excursion radius $r$}: energy and range, closed-loop guidance, risk-weighted national coverage, and response time. For a 20-minute response target and a risk field built from the historical burned area of the ICNF (2011 to 2024), the AtlantikSolar closes with an excursion radius of 19.3~km, 18 zones and 54 drones. The LEEUAV meets the geographic coverage but cannot fly through the night, so night operation is infeasible at any fleet size. The study also reports two null results, the gain from asymmetric banking and the value of closed-loop guidance in the nominal case, and lists the accepted assumptions that the conclusions depend on.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ====================================================================
+\chapter{Introduction}
+% ====================================================================
+
+\section{Context and motivation}
+
+Detecting ignitions early and responding quickly to them largely determines how much area a wildfire burns. A persistent-flight solar UAV can stay in orbit over a zone for days while it collects energy, which gives continuous surveillance at a low operating cost and lets it answer an alert with an excursion to the fire. The engineering question is whether an aircraft with today's available mass and battery has the energy to do that, by day and by night, and how many such aircraft a territory like mainland Portugal needs.
+
+\section{Top-level question}
+
+The study is organised around a single statement that we want to fill in with numbers:
+\begin{quote}
+\emph{N drones in M zones guarantee a response in under T minutes, given an excursion radius r.}
+\end{quote}
+Answering it means linking four levels of analysis: the energy the aircraft collects and consumes (block A), how it manages that energy in flight (block B), how many loiter zones cover the territory's risk (block C), and how long it takes to reach a target (block D).
+
+\section{Contributions}
+
+\begin{itemize}
+  \item A file-parametrized, aircraft-agnostic trajectory optimization engine, with the physics in pure, testable modules and a four-phase fidelity ladder.
+  \item A clear-sky solar model validated against unambiguous quantities, extended to a tilted panel.
+  \item A mass-coupled battery model and a sizing study with structural constraints.
+  \item A response-time model, a risk-weighted greedy coverage built on real burned-area data, and a fleet sizing that shares the night load between drones.
+  \item An energy-aware closed-loop guidance policy.
+  \item Two null results, reported as such, and an explicit list of accepted assumptions.
+\end{itemize}
+
+\section{Report structure}
+
+Chapter~\ref{cap:plataformas} presents the platforms and the assumptions. Chapter~\ref{cap:modelo} describes the physical modelling and the numerical formulation. Chapter~\ref{cap:escada} presents the four phases of the fidelity ladder and their results. Chapter~\ref{cap:ferramentas} describes the complementary simulation and battery sizing tools. Chapter~\ref{cap:blocos} presents the response time, coverage and guidance blocks. Chapter~\ref{cap:sintese} gathers the top-level conclusion. Chapter~\ref{cap:validacao} discusses validation, limitations and accepted assumptions, and Chapter~\ref{cap:conclusao} concludes.
+
+% ====================================================================
+\chapter{Platforms and assumptions}\label{cap:plataformas}
+% ====================================================================
+
+\section{The two platforms}
+
+The engine runs two aircraft described by the same fields and units. This allows cross-validation and shows that no value is fixed in the code.
+
+\paragraph{AtlantikSolar.} The reference platform, with a 5.69~m wingspan, a design mass of 6.93~kg and a 720~W\,h battery. ETH Zurich developed it and it holds an 81-hour flight record \cite{oettershagen2017}. On this platform the twenty-four-hour solar loiter is a question with a feasible answer.
+
+\paragraph{LEEUAV.} The secondary platform, with a 5.0~m wingspan, a design mass of 6.0~kg and a battery of only 93.24~W\,h, described in Parada's master's thesis \cite{parada2016} (TODO: confirm the full reference). It serves as a cross-validation of the solar model and as a physical counterexample for persistent flight.
+
+\begin{table}[ht]
+\centering
+\caption{Geometry, mass and aerodynamics of the two platforms.}
+\label{tab:geom}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Field & AtlantikSolar & LEEUAV \\
+\midrule
+Wingspan & 5.69 m & 5.0 m \\
+Wing area $S$ & 1.735 m$^2$ & 1.67 m$^2$ \\
+Total design mass & 6.93 kg & 6.0 kg \\
+Battery mass & 2.92 kg & 0.702 kg \\
+Maximum takeoff mass$^\dagger$ & 7.5 kg & 6.49 kg \\
+$C_{D0}$ & 0.01837 & 0.047 \\
+$k$ (induced drag) & 0.0187 & 0.026 \\
+$C_{L,\max}$ & 1.17 & 1.6 \\
+Reference air density & 1.225 kg/m$^3$ & 1.085 kg/m$^3$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small $^\dagger$ Accepted assumption (structural estimate).}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Propulsion, battery, flight envelope and solar chain.}
+\label{tab:prop}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Field & AtlantikSolar & LEEUAV \\
+\midrule
+Propulsive efficiency $\eta_p$ & 0.62 & 0.559 \\
+Maximum electrical power$^\dagger$ & 150 W & 410.3 W \\
+Battery capacity & 720 W\,h & 93.24 W\,h \\
+Battery energy density & 251 W\,h/kg & 132.8 W\,h/kg \\
+Reserve & 20\,\% of capacity & 20\,\% of capacity \\
+$v_{\min}$, $v_{\max}$ & 7.4; 20.8 m/s & 6.4; 21.0 m/s \\
+$\gamma_{\min}$, $\gamma_{\max}$ & $\mp15^\circ$ & $\mp15^\circ$ \\
+Maximum load factor $n_{\max}$ & 2.0 & 2.5 \\
+Panel area & 1.4 m$^2$ & 0.80 m$^2$ \\
+Cell efficiency & 23.5\,\% & 22.6\,\% \\
+Array area efficiency & 0.200 & 0.20 \\
+Camber & 0.958 & 0.90 \\
+MPPT tracking & 0.97 & 0.92 \\
+Temperature derating$^\dagger$ & 0.90 & 1.0 \\
+Conversion (buck)$^\dagger$ & 0.93 & 1.0 \\
+Nominal cruise power & 45 W & 61.5 W \\
+Cruise speed & 8.6 m/s & 7.53 m/s \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small $^\dagger$ Accepted assumption.}
+\end{table}
+
+The 61.5~W cruise power belongs to the LEEUAV; the AtlantikSolar reference is 45~W. Mixing the two overstates any endurance calculation by about 35\,\%. The AtlantikSolar $C_{D0}$ comes from XFoil and reproduces the 45~W. The LEEUAV value was fitted to reproduce the 61.5~W reference, so it differs from the three-dimensional value at zero lift.
+
+\section{Scenarios}
+
+The scenarios fix the date, the location, the excursion and loiter conditions, and the solar conditions. The \code{validacao\_parada} scenario reproduces the exact reference condition of Parada's thesis (Pampilhosa da Serra, 1300~m, Linke turbidity 3, clear sky). The \code{equinocio\_marco} and \code{equinocio\_setembro} scenarios are illustrative. The \code{excursao\_base} scenario (summer, Serra da Estrela) is the one used in the excursion, response time and coverage studies, and the \code{loiter\_verao} scenario is the one used in the twenty-four-hour loiter, the battery sizing, Phase three and the guidance.
+
+\section{Accepted assumptions}\label{sec:pressupostos}
+
+Some values do not come from the literature and were assumed. The study closes with all of them \emph{accepted as assumptions}: no bench data refined them, and the conclusions depend on these values. Table~\ref{tab:pressupostos} lists the ones that most influence the result.
+
+\begin{table}[ht]
+\centering
+\caption{Accepted assumptions with the largest influence on the result.}
+\label{tab:pressupostos}
+\small
+\begin{tabular}{@{}p{3.6cm}p{2.0cm}p{3.5cm}p{4.9cm}@{}}
+\toprule
+Field & Value & Where it enters & Effect if wrong \\
+\midrule
+\code{propulsion.power\_max} (AtlantikSolar) & 150 W & power ceiling; block D dash & limits the useful dash speed and the minimum $T$ \\
+\code{solar.temperature\_derate} / \code{conversion} (AtlantikSolar) & 0.90 / 0.93 & solar collection chain & scales the solar energy, the persistence margin and $N$ roughly linearly \\
+\code{system.constant\_load\_power} & 5.0 W & system load & shifts the persistence margin and the night excursion capacity \\
+\code{mass.max\_takeoff\_mass} & 7.5 / 6.49 kg & structural constraint of the battery sizing & shifts the battery optimum \\
+\code{response.command\_latency\_s} & 30 s & fixed term of $T(r)$ & adds a constant to $T$; about 2.5\,\% of the 20 min target \\
+\code{response.dash\_speed\_fraction} & 0.9 & nominal dash point & picks the point on the $T$ versus speed curve, which is swept in full \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Beyond these, the operating envelope ($C_{L,\min}=0$, $\gamma=\mp15^\circ$, $n_{\max}$, $h_{\min}$/$h_{\max}$, $v_{\max}$) and the energy boundaries (battery initially full, 20\,\% reserve) are conventional assumptions. The ICNF risk field is \emph{given data} and the $\sigma=15$~km smoothing is a choice, discussed in Section~\ref{sec:cobertura}.
+
+% ====================================================================
+\chapter{Modelling and formulation}\label{cap:modelo}
+% ====================================================================
+
+\section{Engine architecture}
+
+The engine follows three principles. First, it is \emph{parametric}: every aircraft number enters through a YAML file with a value, a unit and a source, and the code fails early if a required field is missing. Second, the physics lives in \emph{pure modules}: aerodynamics, propulsion, the solar model and the battery are isolated, testable OpenMDAO components with no knowledge of the specific aircraft. Third, there is a \emph{fidelity ladder}: each phase is a step up in complexity, and we only advance once the previous one is validated. The optimal control problem is transcribed by direct collocation with Dymos \cite{falck2021} on top of OpenMDAO \cite{gray2019}, using a Radau transcription \cite{garg2010}. The default driver is SLSQP \cite{kraft1988}, and IPOPT \cite{wachter2006}, through pyOptSparse \cite{wu2020}, handles the hardest phase.
+
+\section{Aerodynamics and propulsion}
+
+With $L=\tfrac12\rho v^2 S C_L$ and $D=\tfrac12\rho v^2 S C_D$, the model uses the parabolic drag polar
+\begin{equation}
+C_D = C_{D0} + k\,C_L^2 ,
+\end{equation}
+where $C_{D0}$ is the parasitic drag and $k$ the induced drag factor. The thrust available from the electrical power $P$ is
+\begin{equation}
+T = \frac{\eta_p\,P}{v},
+\end{equation}
+with $\eta_p$ the aggregate propulsive efficiency. The load factor is $n = L/(mg)$.
+
+\section{Solar model}
+
+The solar model follows the r.sun clear-sky model \cite{suri2004}, as Parada reimplemented it in chapter 5 of the thesis \cite{parada2016}: solar position, declination and altitude, extraterrestrial irradiance, direct beam and diffuse component, as functions of the date, the local solar time and the location. A climatological clear-sky index $k_c$ enters as a constant mean derating, with default $k_c=1$ (clear sky). Clear sky overestimates the available energy compared with real sky. The validation therefore always uses clear sky, which is reproducible and comparable, and the twenty-four-hour loiter runs with clear sky (the optimistic bound) and with an illustrative climatological real $k_c$ (the defensible number).
+
+The collected solar power is the irradiance on the panel multiplied by the area and by a chain of five factors, each defined separately in the aircraft file: array area efficiency, camber, MPPT tracking, temperature derating and conversion.
+
+\paragraph{Tilted panel.} The panel normal is a vector input, vertical by default (horizontal panel). The sun vector has three components (east, north, up), obtained from the solar elevation and azimuth. The tilted diffuse component uses the isotropic sky view factor,
+\begin{equation}
+G_{d,\text{tilt}} = G_{d,\text{hor}}\;\frac{1+\cos\beta}{2},
+\end{equation}
+with $\beta$ the tilt angle. For zero bank the normal reduces exactly to the vertical case. In a coordinated turn, the horizontal component of lift points toward the center of the turn, so the panel normal tilts toward the \emph{inside} of the turn, which direct integration of the kinematics confirms.
+
+\section{Battery}
+
+The battery energy $E$ obeys $\dot E = P_{\text{sol}} - P_{\text{flight}} - P_{\text{sys}}$, with $P_{\text{flight}}=Dv/\eta_p$ in level flight and $P_{\text{sys}}$ the constant avionics and payload load. Discharge is never limited, while charging tapers off smoothly as $E$ approaches the capacity, through a charge acceptance factor between one and zero, a cubic smoothstep with a continuous derivative so that it does not break the derivatives the optimizer uses. This limit is essential. Without it the battery would charge above full at midday and bank all the solar surplus, which is physically impossible, and the simulated Phase zero endurance would be about 14.5~h instead of about 11.7~h at the March equinox.
+
+\paragraph{Mass-energy coupling.} A larger battery energy means a heavier battery. Without this coupling, a bigger battery would be free energy and no sizing optimum would exist:
+\begin{equation}
+m_{\text{bat}} = \frac{E_{\text{bat}}}{\rho_E},\qquad
+m_{\text{tot}}' = (m_{\text{tot}} - m_{\text{bat}}) + m_{\text{bat}}' ,
+\end{equation}
+with $\rho_E$ the energy density (251~W\,h/kg for the AtlantikSolar, the nominal specification of the Panasonic NCR18650B cell, and 132.8~W\,h/kg for the LEEUAV, computed from the battery capacity and mass in Parada's thesis). A heavier battery raises the equilibrium $C_L$ and with it the induced drag.
+
+\section{Level flight by construction}\label{sec:nivelado}
+
+In level flight the lift coefficient follows from the speed,
+\begin{equation}
+C_L = \frac{2\,m\,g}{\rho\,v^2\,S}.
+\end{equation}
+Treating $v$ and $C_L$ as independent controls, tied by a load factor constraint in a narrow band around one, would give two controls bound by a near-equality at every node and a nearly singular constraint matrix, which SLSQP cannot solve. The loiter ODE therefore assumes level flight by construction: a component computes the equilibrium $C_L$ internally from $v$, lift equals weight exactly, and no load factor constraint is needed. The $C_L$ envelope enters as a path constraint on the computed $C_L$, between $C_{L,\min}$ and $C_{L,\max}$, to keep the flight away from stall.
+
+\section{Numerical transcription}
+
+Each phase is a Dymos phase with Radau transcription. The initial time is fixed at zero. The final time is free in the excursion phase and fixed in the others. Box bounds on the states are equivalent to path constraints applied at every node. The tests check the derivatives by complex step or by finite differences. On Windows, with some conda-forge numpy/MKL installations, the numpy singular value decomposition fails fatally, so every call to \code{om.Problem()} uses \code{reports=False}.
+
+% ====================================================================
+\chapter{The fidelity ladder}\label{cap:escada}
+% ====================================================================
+
+\section{Phase zero: solar model validation}
+
+Phase zero optimizes nothing. It integrates the battery energy over twenty-four hours, with a horizontal panel, clear sky and a fixed speed at the scenario's cruise value, and it looks for the best takeoff time through a discrete search, without optimizing any controls.
+
+\paragraph{Validation targets.} The maximum endurance Parada published, 7.5~h at the March equinox and about 10~h at the September one, is a storage-limited endurance whose exact definition is hard to replicate without reproducing the thesis criterion. The phase therefore validates against unambiguous quantities of the clear-sky solar model, under the thesis reference condition: the peak global horizontal irradiance at solar noon (about 850 to 855~W/m$^2$ at the March equinox), the daily irradiation (about 6.1 to 6.2~kWh/m$^2$/day) and the cruise power (about 61.5~W at 7.53~m/s). The simulated endurance is reported for information only. It is the maximum time in the air from a dawn takeoff, which differs from the definition in the thesis.
+
+\paragraph{Result.} The simulated peak irradiance is 853.7~W/m$^2$ and the daily irradiation is 6.16~kWh/m$^2$, both within 5\,\% of the independently verified reference values. Figure~\ref{fig:fase0} shows the daily profiles.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fase0.png}
+\caption{Phase zero, LEEUAV at the Parada reference condition: daily irradiance and battery energy profile, with the minimum reserve marked.}
+\label{fig:fase0}
+\end{figure}
+
+\section{Phase one: vertical-plane excursion}
+
+\subsection{Problem}
+
+A UAV leaves a surveillance loiter at constant height and speed, makes an excursion to an observation point at a horizontal distance $r$, descends to observe the target at a height of at most $h_{\text{obs}}$, and returns to the same loiter. The phase minimizes the electrical energy consumed.
+
+\paragraph{States and controls.} Five states: distance traveled $x$, height $h$, speed $v$, flight path angle $\gamma$ and energy $E$. Two controls: lift coefficient $C_L$ and electrical power $P$. The dynamics are those of a point mass in the vertical plane:
+\begin{align}
+\dot x &= v\cos\gamma, &
+\dot h &= v\sin\gamma, \\
+\dot v &= \frac{T-D}{m} - g\sin\gamma, &
+\dot\gamma &= \frac{L - m g\cos\gamma}{m v}, \\
+\dot E &= -P .
+\end{align}
+
+\paragraph{Cost.} The phase minimizes $J=\int P\,dt$. Since $\dot E=-P$ and $E(0)$ is fixed, this equals maximizing the final $E$, and the objective in the code maximizes the final $E$ with a normalized scale.
+
+\paragraph{Constraints.} Along the flight: $E\ge E_{\text{res}}$, $v\in[v_{\min},v_{\max}]$, $\gamma\in[\gamma_{\min},\gamma_{\max}]$ and $|n|\le n_{\max}$. At departure and return, $h=h_{\text{loiter}}$, $v=v_{\text{loiter}}$ and $\gamma=0$. At departure $x=0$ and $E=E_0$, and at return $x=2r$.
+
+\paragraph{Meaning of $x$.} With $\gamma$ limited to a realistic range, $\cos\gamma>0$ and $x$ never decreases. The variable $x$ is therefore the \emph{distance traveled} and takes no sign: the round-trip excursion grows from $0$ to $r$ at the observation and to $2r$ at the return. The $180^\circ$ turn does not enter the vertical-plane equations, and the model assumes it is instantaneous and has no relevant energy cost. The physical distance to the loiter follows by reflection, $d(t)=r-|x(t)-r|$.
+
+\paragraph{Observation condition.} At some interior instant, $x=r$ and $h\le h_{\text{obs}}$ must hold. Dymos does not support boundary constraints at a free interior instant inside a phase, so the condition applies to the timeseries output at the collocation node in the middle of the normalized duration. This is reasonable because the boundary conditions are symmetric, and it requires an even number of segments. If the symmetry stopped holding (for example with a persistent wind), the correct structure would be a two-phase trajectory linked by continuity at the meeting point.
+
+\subsection{Result}
+
+The problem converges with SLSQP and satisfies the boundary and observation conditions. The climb back after the observation is the dominant cost term: the solution glides on the descent with power close to zero and concentrates the power in the return climb. For a 20~km excursion, the AtlantikSolar spends 28~W\,h (3.9\,\% of the battery) and the LEEUAV spends 62.6~W\,h (67\,\% of the battery).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fase1.png}
+\caption{Phase one, AtlantikSolar: trajectory (height against distance to the loiter) and power profile.}
+\label{fig:fase1}
+\end{figure}
+
+\section{Phase two: twenty-four-hour solar loiter}
+
+\subsection{Formulation}
+
+Phase two optimizes a twenty-four-hour loiter with a horizontal panel to maximize the net energy margin, at a fixed loiter height from the scenario and with speed as the only flight control. The formulation rests on three choices, in addition to level flight by construction (Section~\ref{sec:nivelado}).
+
+\paragraph{Objective without saturation.} The capacity caps the battery energy. Maximizing the final energy in clear sky would give an objective pinned at the ceiling, flat, with no descent direction. The phase therefore uses two energy states: $E$, the real battery energy, with the capacity ceiling, used only in the minimum reserve constraint, and $E_{\text{margin}}$, the net energy margin accumulated at rate $P_{\text{net}}$, with no charge limiting at all. The objective maximizes the final $E_{\text{margin}}$, which is smooth and unsaturated. The difference between the two quantities shows how much solar energy goes to waste because the battery cannot store it.
+
+\paragraph{Fixed loiter height.} With a horizontal panel, both the available solar power and the power the flight needs grow smoothly with altitude. The trade-off always favors climbing, so the optimal height, if it were an optimization variable, always sits at the envelope ceiling. That is a solution pressed against a limit, with no new information, and it keeps SLSQP from converging. The height is therefore a scenario parameter, an operational choice within the permitted airspace. The only remaining degree of freedom is the speed profile, a well-posed sub-problem that converges in a few dozen iterations.
+
+\paragraph{Two runs.} The phase runs in clear sky ($k_c=1$) and with an illustrative climatological real $k_c$, and it reports the two energies side by side.
+
+\subsection{Results}
+
+\paragraph{AtlantikSolar.} It flies persistently in both clear and real sky: the minimum battery energy over the day is about 510~W\,h, against a reserve of 144~W\,h. The battery limits the aircraft, which wastes between 600 and 1400~W\,h per day to saturation.
+
+\paragraph{LEEUAV.} The minimum reserve constraint is physically infeasible for a twenty-four-hour loiter, by a wide margin: the battery of about 93~W\,h is too small to sustain night flight, and Phase zero already showed an endurance of 7.5 to 10 hours. This is a real deficit and no reformulation fixes it. The convergence tests therefore use the AtlantikSolar, the platform on which the question has a feasible answer.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{fase2.png}
+\caption{Phase two, AtlantikSolar, summer scenario: battery energy, gross margin without the ceiling, and optimized controls.}
+\label{fig:fase2}
+\end{figure}
+
+\section{Phase three: asymmetric banking toward the sun}
+
+\subsection{Hypothesis}
+
+In a surveillance turn the drone has to bank. If it banks asymmetrically and tilts the panel toward the sun, it can collect more energy. The cost is the induced drag, which rises with the square of the load factor. The phase measures whether the benefit outweighs the cost.
+
+\subsection{Formulation}
+
+The three-dimensional ODE adds the horizontal kinematics (position $x$, $y$ and heading $\psi$) and the bank angle $\phi$ as a control. In a coordinated turn,
+\begin{equation}
+n = \frac{1}{\cos\phi},\qquad \dot\psi = \frac{g\tan\phi}{v},
+\end{equation}
+and the equilibrium $C_L$ is the level-flight value multiplied by $n$, so the induced drag rises automatically with $n^2$. The panel normal tilts with $\phi$ and $\psi$.
+
+\paragraph{One turn, fixed duration.} The phase optimizes a single closed turn at a fixed sun position, because a turn lasts seconds to minutes, far less than the sun needs to move appreciably. The duration is fixed at the nominal period $T=2\pi R/v_{\text{loiter}}$. With a free duration, the optimizer would have a shortcut unrelated to banking: stretching the turn and banking less than the reference minimum always increases the accumulated energy. With a fixed duration, the only genuine degree of freedom is the shape of the $\phi$ and $v$ profiles.
+
+\paragraph{Comparison reference.} The gain is measured against a reference turn with constant $\phi$ and $v$ and the minimum bank that closes the orbit in the same duration,
+\begin{equation}
+\tan\phi = \frac{2\pi v}{g\,T}.
+\end{equation}
+A scalar search inside the envelope picks the reference speed, the one that maximizes the net energy of the turn. Tying both turns to the same fixed-duration relation between $\phi$ and $v$ isolates the gain to the shape of the banking profile. A reference with a fixed radius instead of a fixed duration would follow a different $\phi$-$v$ relation and would let the optimized orbit exploit a cheaper combination through that extra freedom alone, with no help from asymmetric banking.
+
+\paragraph{Free-form orbit inside a surveillance zone.} $x$ and $y$ are tied to no radius. Besides closure, the only geometric constraint keeps the distance to the zone center, $x^2+y^2$, inside the circle of radius $R$ (\code{loiter.radius\_r\_loiter}). Closure is a periodicity link from the phase to itself, and it replaces $x(0)=y(0)=0$: fixing the starting point at the center would force the orbit \emph{diameter} to fit inside the zone, almost twice as restrictive as intended.
+
+\paragraph{Bank envelope.} $\phi\in[0,\phi_{\max}]$ with $\phi_{\max}=\arccos(1/n_{\max})$, about $60^\circ$ for $n_{\max}=2$. The speed varies freely between $v_{\min}$ and $v_{\max}$.
+
+\paragraph{Initial guess and driver.} The optimizer starts exactly from the reference turn solved on the same mesh, a point that is feasible by construction. Seeding an arbitrary asymmetric perturbation can lead IPOPT to a genuine local optimum that is worse than the reference. The driver is IPOPT, with a limited-memory Hessian approximation, because the zone constraint stays active along a whole arc of the orbit, a set of simultaneously active constraints that SLSQP cannot solve. The tolerance is tighter than in the other phases because the measured gain is a small fraction of the turn energy.
+
+\subsection{Comparison methodology}
+
+Comparing the energy of the optimized orbit, from a coarse Radau mesh, with that of the reference turn, from a fine trapezoidal integration, would leave the gain (the difference between two energies of the order of thousands of joules) dominated by discretization error and not by physics. The comparison therefore runs on equal terms:
+\begin{itemize}
+  \item the reference is solved in the \emph{same} Radau transcription (same number of segments and order) as the optimized orbit;
+  \item a sanity check requires that the optimized energy never falls below the reference by more than a small tolerance, and treats the opposite case as an invalid gain on that mesh;
+  \item the phase runs at 10, 16 and 24 segments, with successive refinement when a mesh gives no valid gain, and the gain counts as physical only if it stabilizes between the two finest meshes, with the same sign, \emph{and} sits above a noise floor of 0.1\,\% of the reference energy.
+\end{itemize}
+
+\subsection{Result}
+
+Table~\ref{tab:fase3} shows the mesh convergence for the AtlantikSolar in the summer scenario.
+
+\begin{table}[ht]
+\centering
+\caption{Phase three, AtlantikSolar, mesh convergence (IPOPT).}
+\label{tab:fase3}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlllll@{}}
+\toprule
+Seg. & Low sun (20$^\circ$) & Valid gain & Gain & High sun (60$^\circ$) & Gain \\
+\midrule
+10 & Solve Succeeded & yes & $+41.28$ J ($+1.28$\,\%) & Solve Succeeded & $+0.16$ J ($+0.0011$\,\%) \\
+16 & Solve Succeeded & no (worse than ref.) & n/a & Solve Succeeded & $+0.16$ J ($+0.0011$\,\%) \\
+24 & Solve Succeeded & yes & $+0.13$ J ($+0.0042$\,\%) & did not converge & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Low sun.} The gain does not stabilize with refinement. It jumps from $+1.28$\,\% at 10 segments to invalid at 16 (IPOPT converges to a local optimum worse than the reference) and falls to $+0.0042$\,\% at 24, inside the noise floor. The $+1.28$\,\% on the coarse mesh comes from discretization.
+
+\paragraph{High sun.} The gain stabilizes at $+0.0011$\,\%, two orders of magnitude below the 0.1\,\% floor.
+
+\paragraph{Conclusion.} In this formulation, the benefit of asymmetric banking \textbf{cannot be distinguished from zero} at either sun position, and the comparison measures physics and no discretization error. The most likely explanation is that the induced drag from banking, proportional to $n^2$, cancels the solar gain from reorienting the panel in a coordinated-turn loiter, even with a free orbit and free banking up to $\phi_{\max}\approx60^\circ$. The free-form orbit remains the correct formulation. The benefit that this freedom would let the optimizer exploit either does not exist or is too small to separate from numerical noise. We report it as a null result.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.78\textwidth]{fase3.png}
+\caption{Phase three, AtlantikSolar: bank profile and battery energy along the optimized turn, at low and high sun. Outside the initial transient the profile is irregular and small in amplitude, consistent with a gain that noise hides.}
+\label{fig:fase3}
+\end{figure}
+
+% ====================================================================
+\chapter{Complementary tools}\label{cap:ferramentas}
+% ====================================================================
+
+\section{Forward-integration excursion simulation}
+
+Besides the direct collocation optimization, a simulation solves the Phase one state equations by forward integration, a true initial value problem (\code{scipy.integrate.solve\_ivp}), with \emph{prescribed} controls $C_L$ and $P$ in place of optimized ones. The right-hand side is pure Python, with no OpenMDAO or Dymos, and uses the same aerodynamics and propulsion formulas, rewritten to avoid assembling the component graph at every integrator evaluation.
+
+\paragraph{Default control profile.} The control is prescribed as a function of the distance traveled $x$: level outbound cruise, a power-off glide descent until $x=r$, and a return climb between $x=r$ and $x=2r$ at high power until the height returns to the loiter value, followed by level cruise. The energy of the return climb dominates the cost.
+
+\paragraph{Consistency check.} Integrating forward with the controls Phase one already optimized, reconstructed by a separate polynomial in each Radau collocation segment, the trajectory must match the collocation solution. The total energy consumed matches within a relative $10^{-6}$, and the trajectory interior matches within a generous tolerance. The last node is left out of the comparison: a state with a fixed final value has that value extrapolated by the Radau transcription from the interior nodes, and it can correspond to an abrupt final maneuver that open-loop integration struggles to reproduce, because of how the transcription is built and with no implementation error involved. $T$, $D$ and $L$ recomputed in pure Python match Phase one exactly, node by node, which confirms that the shared physics is correct. Two independent methods therefore validate the dynamics.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{forward.png}
+\caption{Forward-integration simulation with the Phase one optimal controls, AtlantikSolar.}
+\label{fig:forward}
+\end{figure}
+
+\section{Battery sizing}
+
+\subsection{Method}
+
+The study sweeps the battery size and computes, for each one, reusing the engine's energy model: the energy of one excursion, by forward integration; the persistence margin in the daily loiter, which is the minimum battery energy over twenty-four hours from a dawn takeoff, minus the reserve; and the night excursion capacity, the number of excursions the margin covers (zero if it is negative).
+
+An optimum exists because a battery that is too small does not last through the night, and one that is too large weighs more: the equilibrium $C_L$ grows with mass and the induced drag grows roughly with its square, until the extra consumption exceeds what the day's solar energy covers.
+
+\subsection{Feasibility constraints}
+
+This trade-off alone is misleading. With no mass constraint, the mass-energy coupling lets the mass grow without limit and the optimum would be about 4700~W\,h, an 18.7~kg battery in a 6.93~kg aircraft, which is physically impossible. The sweep applies two constraints to each size:
+\begin{itemize}
+  \item A structural constraint, the one that does the limiting: the total mass cannot exceed the maximum takeoff mass (7.5~kg for the AtlantikSolar, derived from the design mass plus the maximum payload, an accepted assumption; 6.49~kg for the LEEUAV, by a proportional margin);
+  \item A takeoff condition: the liftoff speed $v_{\text{lof}}=\sqrt{2mg/(\rho S C_{L,\max})}$ has to fall inside the envelope, $v_{\text{lof}}\le v_{\max}$. This condition alone is permissive.
+\end{itemize}
+A size that violates either one is infeasible and stays out of the optimum search. The result shows whether the optimum is interior or at a corner.
+
+\subsection{Result}
+
+For the AtlantikSolar in the summer scenario, a fine sweep between 0.15 and 1.5 times the original capacity finds the constrained optimum at 811.9~W\,h, very close to the real 720~W\,h battery, with a total mass of 7.24~kg against the 7.5~kg maximum, and 9 night excursions. It is an interior optimum, but the night excursion capacity saturates at 9 from there on. The real AtlantikSolar sits close to the battery size its airframe can carry.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{bateria.png}
+\caption{AtlantikSolar battery sizing: night excursion capacity, persistence margin and total mass against battery size.}
+\label{fig:bateria}
+\end{figure}
+
+% ====================================================================
+\chapter{Response time, coverage and guidance}\label{cap:blocos}
+% ====================================================================
+
+\section{Block D: response time}
+
+For a drone loitering at the center of a zone and alerted to a target at distance $r$, the response time is
+\begin{equation}
+T(r) = t_{\text{command}} + t_{\text{transit}}(r).
+\end{equation}
+The term $t_{\text{command}}$ is the constant radio latency of 30~s (an accepted assumption, an order-of-magnitude value for a beyond-line-of-sight link with a relay). The term $t_{\text{transit}}$ is the flight time from the loiter to the vertical of the target, computed by forward integration: the outbound leg flies level at the loiter height at a dash speed given by a fraction of $v_{\max}$, and the return leg flies at the loiter speed. The observation happens at the loiter height, and the confirmation descent over the fire does not count toward the response time. This profile measures the response maneuver, and the routine surveillance excursion is a different thing.
+
+\subsection{The speed-energy trade-off}
+
+Flying faster shortens $T$ but spends more energy per excursion, which reduces how many excursions the drone makes \emph{at night}: by day the solar balance covers the consumption, and at night each excursion eats into the persistence margin. The module sweeps the dash speed and reports $T(r)$, the energy of one excursion and the night excursion capacity.
+
+On a solar aircraft the propulsion margin is small: for the AtlantikSolar, \code{power\_max} is 150~W against 45~W of cruise, and level flight is only sustainable up to about 16.5~m/s. Above that the dash power saturates. For $r=10$~km:
+\begin{itemize}
+  \item at loiter speed, with no dash, $T=19.0$~min, with 83~kJ per excursion and 4 night excursions for a margin of 381~kJ;
+  \item at the nominal dash (0.9 of $v_{\max}$ requested, 16.2~m/s effective because of power saturation), $T=10.6$~min, at a cost of 133~kJ per excursion (60\,\% more) and only 2 night excursions;
+  \item $T$ grows roughly linearly with $r$, from about 2.6~min at 2~km to 15.7~min at 15~km, at the nominal dash.
+\end{itemize}
+The AtlantikSolar nearly halves the response time by dashing, and it pays for that with half the night excursions. It cannot go beyond 16.5~m/s however hard we ask. For $r=10$~km the LEEUAV responds in 10.1~min.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{resposta.png}
+\caption{Block D, AtlantikSolar: response time and night excursion capacity against dash speed (top) and response time against radius (bottom).}
+\label{fig:resposta}
+\end{figure}
+
+\section{Block C: national coverage}\label{sec:cobertura}
+
+Block C closes the top-level statement by combining $T(r)$ with a risk map of mainland Portugal, in four steps.
+
+\paragraph{1. Radius from the time budget.} Given a response time target, we invert $T(r)$ for the largest $r$ with $T(r)$ at or below the target. Since $T(r)$ is monotonic, the inversion is an interpolation of the curve.
+
+\paragraph{2. Risk field.} A lat-lon grid normalized to $[0,1]$, of one of two types. The \emph{parametric} type is a background plus Gaussian hotspots, \emph{illustrative and no official map}. The \emph{pointfile} type reads \code{lat,lon,weight} points and spreads each one with a Gaussian kernel of width $\sigma$; it is the real-data path. The real data are the ICNF national burned area cartography (Cartografia Nacional de Áreas Ardidas), 2011 to 2024, downloaded from the public ICNF ArcGIS REST portal: one polygon layer per year, reprojected to WGS84, with each polygon centroid aggregated on a $0.05^\circ$ grid, summing the burned area (ha) as the weight. That makes about 28 thousand polygons and 1.6 million hectares, dominated by 2017 (Pinhal Interior and Serra da Estrela) and 2018 (Monchique).
+
+\paragraph{3. Zone placement.} Greedy cover with discs of radius $r$ weighted by risk times cell area: it repeatedly places the zone center that covers the most uncovered risk, until the covered fraction reaches the target (95\,\%) or no further gain remains. Stations only go in cells with risk above a threshold. $M$ is the number of zones.
+
+\paragraph{4. Number of drones, with night load sharing.} The night excursion capacity of block D at radius $r$ is the capacity \emph{per drone}. A zone with $k$ drones on station sustains $k$ times that capacity in one night through load sharing. The station of each zone is therefore sized to cover the expected night excursions per zone,
+\begin{equation}
+k = \max\!\left(k_{\text{base}},\ \left\lceil \frac{n_{\text{night,expected}}}{c_{\text{drone}}} \right\rceil\right),\qquad
+N = M\,(k + k_{\text{spare}}),
+\end{equation}
+where $k_{\text{spare}}$ is the reserve for maintenance and unavailability. If $c_{\text{drone}}=0$, no fleet size sustains night operation at that radius and the fleet is sized for daytime coverage only.
+
+\subsection{Results}
+
+For the AtlantikSolar with a 20~min target, the derived radius is $r=19.3$~km, with $T(r)=20.0$~min. At 19.3~km each drone sustains only 1 night excursion (the 381~kJ margin covers one sortie) and we assume 2 per zone, so the station grows from 1 to 2 drones, plus 1 spare.
+
+\begin{itemize}
+  \item With the \emph{illustrative parametric} field: $M=32$ zones, 95.5\,\% of the risk covered, $N=96$.
+  \item With the \emph{real ICNF data} field ($\sigma=15$~km): $M=18$ zones, 95.2\,\% of the risk covered, $N=54$. The real burned area concentrates far more in Pinhal Interior, Serra da Estrela and the Beiras than the broad hotspots of the illustrative field. Almost all the zones fall in the north-central interior. Monchique, dominated by a single event in 2018, stays outside the 95\,\% and would only come in with a target of about 98\,\%.
+  \item $M$ is moderately sensitive to the smoothing: $\sigma$ of 10, 15, 20 and 25~km gives $M$ of 15, 18, 24 and 26, always with about 95\,\% covered. We adopt 15~km, on the order of the size of a fire complex.
+\end{itemize}
+
+For the LEEUAV the geographic coverage closes in a similar way ($r=20.3$~km, $M=19$), but the night excursion capacity per drone at that radius is \textbf{zero}: the battery does not last through the night, consistent with Phase two. The fleet ($N=38$, 1 plus 1 per zone) is sized for daytime coverage only. Night operation is infeasible at this radius because the platform lacks the energy.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{cobertura.png}
+\caption{Block C, AtlantikSolar, ICNF risk field: loiter zones and radius-$r$ discs overlaid on the risk field.}
+\label{fig:cobertura}
+\end{figure}
+
+\section{Block B: energy-aware closed-loop guidance}
+
+\subsection{Policy}
+
+Phase two solves an optimal speed profile offline for a day known in advance. This block is a feedback law instead, and it decides the loiter speed as a function of the energy state. It integrates forward in pure Python over the same energy balance physics and the same solar model.
+
+At each step the policy computes the required energy trajectory $E_{\text{req}}(t)$ with a backward pass from the end of the window: the minimum energy the battery must hold at $t$ so that, flying at the minimum-power speed $v_{mp}$ under the forecast, it stays above the reserve for the whole rest of the window. With the margin $m(t)=E(t)-E_{\text{req}}(t)$:
+\begin{itemize}
+  \item if $m<m_{\text{low}}$: \emph{saving} mode, which flies at $v_{mp}$ and inhibits discretionary excursions (urgent fire excursions are never inhibited);
+  \item otherwise: \emph{nominal} mode, which flies at $v_{\text{loiter}}$;
+  \item with hysteresis: it returns to nominal only when $m$ rises comfortably above $m_{\text{low}}$.
+\end{itemize}
+
+\paragraph{Design decision.} The law never picks a speed above $v_{\text{loiter}}$, so it cannot convert the surplus of the saturation hours into extra speed or range. In those hours, flying at $v_{\text{loiter}}$ is the right action: the sun that would otherwise go to waste covers the extra consumption over $v_{mp}$, and slowing down would only degrade the surveillance. The battery energy is a \emph{constraint} ($E\ge E_{\text{req}}$) and never an objective to maximize.
+
+We compare the policy with the loiter at fixed $v_{\text{loiter}}$ (the naive plan) and with the best constant-speed loiter picked over the forecast (a light offline optimum), both under the same real $k_c$.
+
+\subsection{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Block B: behavior of the guidance policy in four regimes.}
+\label{tab:guiamento}
+\small
+\begin{tabular}{@{}p{4.0cm}p{10.0cm}@{}}
+\toprule
+Case & Result \\
+\midrule
+Nominal (forecast equals reality), AtlantikSolar & The policy matches the naive plan: same minimum margin (157~W\,h), 100\,\% surveillance. This null is expected: the offline plan is already adequate when the forecast is right. \\
+Moderate forecast error ($k_c$ from 1.0 to 0.3 to 0.6) & The AtlantikSolar energy surplus absorbs the error. Both plans stay feasible and the policy is unnecessary. \\
+Severe forecast error (March equinox, $k_c$ from 1.0 to 0.21) & The naive plan violates the reserve ($-4$~W\,h). The policy stays feasible ($+1$~W\,h) by slowing to $v_{mp}$ in about 12\,\% of the sunlit hours, and keeps 88\,\% of the surveillance. \\
+Real physical deficit, LEEUAV & No plan lasts through the night. The policy reduces the deficit ($-475$ against $-804$~W\,h) by slowing down for nearly the whole day, and it does not close it: the platform lacks real energy, and guidance cannot fix that. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The band in which the policy strictly helps is narrow because, on an efficient airframe like the AtlantikSolar, the power curve is shallow and flying at $v_{mp}$ instead of $v_{\text{loiter}}$ saves very little energy ($v_{mp}\approx v_{\min}$, a few tenths of m/s below $v_{\text{loiter}}$). Speed inside the loiter envelope has little energetic authority on this platform. The closed-loop policy does not beat the offline optimization in the nominal case, and it only preserves the persistence that the naive plan loses in a tight window of severe forecast error.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{guiamento.png}
+\caption{Block B, AtlantikSolar, March equinox with severe forecast error: battery energy and speed of the three policies, with $E_{\text{req}}$ and the reserve.}
+\label{fig:guiamento}
+\end{figure}
+
+% ====================================================================
+\chapter{Feasibility synthesis}\label{cap:sintese}
+% ====================================================================
+
+\section{The top-level statement, instantiated}
+
+Table~\ref{tab:sintese} instantiates the top-level statement for the 20-minute response target, in the summer scenario at Serra da Estrela, with the real historical burned-area risk field from the ICNF.
+
+\begin{table}[ht]
+\centering
+\caption{Synthesis: $N$ drones in $M$ zones, response in $T$ minutes, radius $r$.}
+\label{tab:sintese}
+\small
+\begin{tabular}{@{}p{6.4cm}p{3.6cm}p{3.6cm}@{}}
+\toprule
+Quantity & AtlantikSolar & LEEUAV \\
+\midrule
+$r$, excursion radius from the budget $T(r)\le20$ min & \textbf{19.3 km} & 20.3 km \\
+$T(r)$ at the derived radius & 20.0 min & 20.0 min \\
+$M$, zones (95\,\% of the risk) & \textbf{18} & 19 \\
+$N$, drones, $M(k+k_{\text{spare}})$ & \textbf{54} (2 plus 1 per zone) & 38 (1 plus 1 per zone) \\
+Risk covered & 95.2\,\% & 95.2\,\% \\
+Night excursions per drone at radius $r$ & 1 & \textbf{0} \\
+Night operation at radius $r$ & feasible, 2 drones per zone & \textbf{infeasible at any $N$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the illustrative parametric risk field the AtlantikSolar gives $M=32$ and $N=96$.
+
+\paragraph{Reading.} For the AtlantikSolar the top-level statement closes: \emph{54 drones in 18 zones cover 95\,\% of the historical fire risk of mainland Portugal with a response in under 20 minutes, with an excursion radius of 19~km and night operation sized for 2 excursions per zone}. For the LEEUAV the coverage and the response time close with similar numbers, but the platform cannot fly persistently for 24 hours, and no number of drones fixes a cell that does not survive the night.
+
+\section{How each number arises}
+
+The number $r$ comes from inverting $T(r)$ (block D), which combines the radio latency with a transit time obtained by forward integration over the physics validated in Phases zero to two. The number $M$ comes from the greedy coverage of block C over the risk field, and $N$ from the night load sharing, which depends on the daily persistence margin from the battery sizing. The closed-loop guidance (block B) leaves these numbers unchanged in the nominal case.
+
+% ====================================================================
+\chapter{Validation, limitations and assumptions}\label{cap:validacao}
+% ====================================================================
+
+\section{Validation}
+
+\paragraph{Automated tests.} The test suite has 144 passing tests and 1 skipped. It covers the consistency of the aircraft files, the aerodynamics and their derivatives, the solar model (declination, peak irradiance and daily irradiation against Parada's thesis, sun vector and panel normal), the level and three-dimensional loiter ODEs, the convergence of the phases with synthetic files and with the real aircraft, the Phase three sanity check, the forward-integration simulation, the mass-energy coupling, the sizing, the response time, the coverage and the guidance. The Phase three tests use IPOPT and skip, with an explicit reason, when the optional pyOptSparse package is missing.
+
+\paragraph{Validation on the unambiguous.} We validate the solar model against quantities with an unambiguous definition (peak irradiance and daily irradiation), and we avoid quantities whose definition is hard to replicate, such as storage-limited endurance. The energy difference between August and March reflects the cruise speed difference between the scenarios, and the solar model contributes no error to it.
+
+\paragraph{Banking gain.} The $+1.28$\,\% gain on the coarse mesh does not survive refinement: it changes sign and stops converging, because it is the difference between two large numbers with different discretization errors. The final result is null.
+
+\paragraph{Battery sizing.} Without the maximum takeoff mass constraint, the optimum would be 4700~W\,h, physically impossible. With it, the optimum drops to about 812~W\,h, close to the real battery.
+
+The model always returns a number, and the validation exists to tell the physical results from the artifacts.
+
+\section{Limitations}
+
+\begin{itemize}
+  \item Phase three optimizes a single turn at a fixed sun position. The whole day, with the banking profile varying with the sun, is not optimized.
+  \item The outer sweep over the Phase two loiter height is not implemented, and the height is a scenario parameter.
+  \item The radio latency is constant, with no datalink model and no range-dependent term (direct link against relay).
+  \item The observation scope is the modelled one: the fire confirmation maneuver does not count toward the response time.
+  \item The risk map uses the historical ICNF burned area. Other fields, such as the rural fire hazard map or the DGT Integrated Landscape Management Areas (AIGP), were not cross-checked.
+  \item This pure loiter balance does not quantify the real value of the guidance policy, which inhibits discretionary excursions under energy stress.
+  \item Nobody validated the assumptions of Section~\ref{sec:pressupostos} on a test bench.
+\end{itemize}
+
+% ====================================================================
+\chapter{Conclusion}\label{cap:conclusao}
+% ====================================================================
+
+For the AtlantikSolar, the reference platform, the study closes affirmatively. A fleet on the order of 50 to 100 drones (54 with the real risk map, 96 with the more spread-out illustrative field), in 18 to 32 loiter zones, covers 95\,\% of the historical fire risk of mainland Portugal with a response under 20 minutes and an excursion radius of about 19~km, and night operation can be sized. The exact $N$ depends mostly on the adopted risk map and on a few energy assumptions, such as the solar chain and the system load.
+
+For the LEEUAV, the geographic coverage and the response time are comparable, but the platform is infeasible for persistent 24-hour flight: night operation fails for lack of cell energy.
+
+The study also produced two null results. Asymmetric banking toward the sun gives no gain distinguishable from zero in a coordinated-turn loiter, and the closed-loop guidance policy only separates from the naive plan in a narrow window of severe forecast error. The conclusion depends on the listed assumptions, accepted as such, and on the observation scope as modelled.
+
+% ====================================================================
+\appendix
+\chapter{Reproducibility}
+% ====================================================================
+
+The code, the configuration files and the tests are in the project repository. The reference environment is Python~3.11 with OpenMDAO~3.44 and Dymos~1.15, and the optional IPOPT driver installs through conda-forge (\code{pyoptsparse} and \code{cyipopt}).
+
+\begin{verbatim}
+conda env create -f environment.yml
+conda activate uav-trajectory
+pytest tests/
+
+python -m src.run --aircraft leeuav --scenario validacao_parada --phase 0
+python -m src.run --aircraft atlantiksolar --scenario excursao_base --phase 1
+python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 2
+python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 3
+python -m src.sim.excursion_forward --aircraft atlantiksolar --scenario excursao_base
+python -m src.sim.battery_sizing --aircraft atlantiksolar --scenario loiter_verao
+python -m src.sim.response_time --aircraft atlantiksolar --scenario excursao_base
+python data/build_risco_pontos.py
+python -m src.sim.coverage --aircraft atlantiksolar --scenario excursao_base \
+       --risk portugal_icnf_areaardida
+python -m src.sim.guidance_policy --aircraft atlantiksolar --scenario loiter_verao
+\end{verbatim}
+
+Each run writes its results to \code{results/}, which is not versioned. The ICNF risk point file (\code{data/risco\_pontos.csv}) is not versioned either, and the script above regenerates it with network access.
+
+\chapter{Repository structure}
+
+\begin{verbatim}
+uav-trajectory/
+  config/
+    aircraft/    aircraft parameters (one YAML per platform)
+    risco/       risk fields: parametric and ICNF
+    scenario/    date, location, excursion, loiter
+  data/          script that generates the ICNF risk data
+  src/
+    io/          parameter loading and validation
+    physics/     aerodynamics, propulsion, solar, battery
+    phases/      phases 0 to 3 of the fidelity ladder
+    ode/         differential equation systems
+    sim/         forward integration, visualizer, battery,
+                 response time, coverage, guidance
+    run.py       entry point
+  tests/         automated tests and synthetic fixtures
+  docs/          excursion formulation and feasibility synthesis
+\end{verbatim}
+
+% ====================================================================
+\begin{thebibliography}{99}
+
+% TODO: confirm and complete the details of each reference before submitting.
+
+\bibitem{oettershagen2017}
+P.~Oettershagen, A.~Melzer, T.~Mantel, K.~Rudin, T.~Stastny, B.~Wawrzacz, T.~Hinzmann, K.~Alexis, R.~Siegwart.
+\newblock Design of small hand-launched solar-powered UAVs: from concept study to a multi-day world endurance record flight.
+\newblock \emph{Journal of Field Robotics}, 34(7), 2017.
+
+\bibitem{parada2016}
+Parada.
+\newblock Master's thesis on the LEEUAV, 2016. % TODO: full name, title, institution.
+
+\bibitem{falck2021}
+R.~Falck, J.~Chin, S.~Schnulo, J.~Burt, J.~Gray.
+\newblock Dymos: a Python package for optimal control of multidisciplinary systems.
+\newblock \emph{Journal of Open Source Software}, 6(59), 2021.
+
+\bibitem{gray2019}
+J.~S. Gray, J.~T. Hwang, J.~R.~R.~A. Martins, K.~T. Moore, B.~A. Naylor.
+\newblock OpenMDAO: an open-source framework for multidisciplinary design, analysis, and optimization.
+\newblock \emph{Structural and Multidisciplinary Optimization}, 59, 2019.
+
+\bibitem{garg2010}
+D.~Garg, M.~Patterson, W.~W. Hager, A.~V. Rao, D.~A. Benson, G.~T. Huntington.
+\newblock A unified framework for the numerical solution of optimal control problems using pseudospectral methods.
+\newblock \emph{Automatica}, 46(11), 2010.
+
+\bibitem{kraft1988}
+D.~Kraft.
+\newblock A software package for sequential quadratic programming.
+\newblock DFVLR-FB 88-28, 1988.
+
+\bibitem{wachter2006}
+A.~W\"achter, L.~T. Biegler.
+\newblock On the implementation of an interior-point filter line-search algorithm for large-scale nonlinear programming.
+\newblock \emph{Mathematical Programming}, 106(1), 2006.
+
+\bibitem{wu2020}
+N.~Wu, G.~Kenway, C.~A. Mader, J.~Jasa, J.~R.~R.~A. Martins.
+\newblock pyOptSparse: a Python framework for large-scale constrained nonlinear optimization of sparse systems.
+\newblock \emph{Journal of Open Source Software}, 5(54), 2020.
+
+\bibitem{suri2004}
+M.~\v{S}\'uri, J.~Hofierka.
+\newblock A new GIS-based solar radiation model and its application to photovoltaic assessments.
+\newblock \emph{Transactions in GIS}, 8(2), 2004.
+
+\bibitem{icnf}
+ICNF, Instituto da Conservação da Natureza e das Florestas.
+\newblock Cartografia Nacional de Áreas Ardidas, 2011 to 2024.
+\newblock Public ArcGIS REST portal. % TODO: URL and access date.
+
+\end{thebibliography}
+
+\end{document}
