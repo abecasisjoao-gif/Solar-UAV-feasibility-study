@@ -42,7 +42,7 @@ para vigilância de incêndios em Portugal\\[0.5em]
 \maketitle
 
 \begin{abstract}
-Este relatório descreve um estudo de viabilidade de um veículo aéreo não tripulado (UAV) solar de voo persistente para vigilância de incêndios florestais em Portugal continental. O estudo assenta num motor de simulação e otimização de trajetória, construído em Dymos sobre OpenMDAO, agnóstico à aeronave, em que todos os parâmetros entram por ficheiros YAML. Duas plataformas são analisadas com os mesmos campos: o AtlantikSolar, de referência, e o LEEUAV, secundária. O motor segue uma escada de fidelidade de quatro fases: validação do modelo solar, excursão em plano vertical, loiter solar de vinte e quatro horas e loiter tridimensional com pranchamento assimétrico. Sobre essa base, quatro blocos respondem à pergunta de topo, \emph{quantos drones, em quantas zonas, garantem resposta em menos de $T$ minutos, dado um raio de excursão $r$}: energia e alcance, guiamento em laço fechado, cobertura nacional ponderada por risco e tempo de resposta. Para um alvo de resposta de 20 minutos, sem vento e em céu limpo, cobrir 95\,\% da área ardida entre 2011 e 2024 (ICNF) exige, com o AtlantikSolar, um raio de excursão de 19,3~km, 54 zonas e 162 drones. A operação noturna fecha por margem estreita (78~W\,h disponíveis contra 71~W\,h por excursão) e perde-se com um índice de céu limpo de 0,8; um vento de frente de 6~m/s sobe a frota para 384 drones. O LEEUAV não atravessa a noite. O ganho do pranchamento assimétrico e o valor do guiamento em laço fechado são resultados nulos. A Secção~\ref{sec:naoconsiderado} lista o que o estudo não considera.
+Este relatório descreve um estudo de viabilidade de um veículo aéreo não tripulado (UAV) solar de voo persistente para vigilância de incêndios florestais em Portugal continental. O estudo assenta num motor de simulação e otimização de trajetória, construído em Dymos sobre OpenMDAO, agnóstico à aeronave, em que todos os parâmetros entram por ficheiros YAML. O estudo analisa duas plataformas com os mesmos campos: o AtlantikSolar, de referência, e o LEEUAV, secundária. O motor segue uma escada de fidelidade de quatro fases: validação do modelo solar, excursão em plano vertical, loiter solar de vinte e quatro horas e loiter tridimensional com pranchamento assimétrico. Sobre essa base, quatro blocos respondem à pergunta de topo, \emph{quantos drones, em quantas zonas, garantem resposta em menos de $T$ minutos, dado um raio de excursão $r$}: energia e alcance, guiamento em laço fechado, cobertura nacional ponderada por risco e tempo de resposta. Para um alvo de resposta de 20 minutos, sem vento e em céu limpo, cobrir 95\,\% da área ardida entre 2011 e 2024 (ICNF) exige, com o AtlantikSolar, um raio de excursão de 19,3~km, 54 zonas e 162 drones. A operação noturna fecha por margem estreita (78~W\,h disponíveis contra 71~W\,h por excursão) e perde-se com um índice de céu limpo de 0,8; um vento de frente de 6~m/s sobe a frota para 384 drones. O LEEUAV não atravessa a noite. O ganho do pranchamento assimétrico e o valor do guiamento em laço fechado são resultados nulos. A Secção~\ref{sec:naoconsiderado} lista o que o estudo não considera.
 \end{abstract}
 
 \tableofcontents
@@ -78,7 +78,7 @@ Para o fazer é preciso ligar quatro níveis de análise: a energia que a aerona
 
 \section{Trabalho relacionado}
 
-Noth estudou o projeto de aviões solares para voo contínuo \cite{noth2008}. Klesh e Kabamba trataram o planeamento de trajetórias ótimas em energia e a autonomia perpétua de aeronaves solares \cite{klesh2009}, e Oettershagen et al.\ demonstraram voo de vários dias com o AtlantikSolar \cite{oettershagen2017}. Do lado da aplicação, Yuan et al.\ fazem um levantamento do uso de veículos aéreos não tripulados na monitorização, deteção e combate a incêndios florestais \cite{yuan2015}, e Merino et al.\ descrevem um sistema com vários veículos que acompanha a frente de fogo \cite{merino2012}. A escolha de locais de estação para cobrir procura dentro de uma distância de serviço é o tema do problema de localização de máxima cobertura \cite{church1974}; a colocação gulosa usada aqui é uma heurística simples para uma questão de cobertura próxima. Esta é apenas uma orientação curta, e o relatório não reivindica novidade.
+Noth estudou o projeto de aviões solares para voo contínuo \cite{noth2008}. Klesh e Kabamba trataram o planeamento de trajetórias ótimas em energia e a autonomia perpétua de aeronaves solares \cite{klesh2009}, e Oettershagen et al.\ demonstraram voo de vários dias com o AtlantikSolar \cite{oettershagen2017}. Do lado da aplicação, Yuan et al.\ fazem um levantamento do uso de veículos aéreos não tripulados na monitorização, deteção e combate a incêndios florestais \cite{yuan2015}, e Merino et al.\ descrevem um sistema com vários veículos que acompanha a frente de fogo \cite{merino2012}. A escolha de locais de estação para cobrir procura dentro de uma distância de serviço é o tema do problema de localização de máxima cobertura \cite{church1974}; a colocação gulosa usada aqui é uma heurística simples para uma questão de cobertura próxima. Esta é apenas uma orientação curta e o relatório não reivindica novidade.
 
 \section{Estrutura do relatório}
 
@@ -217,7 +217,7 @@ com $\beta$ o ângulo de inclinação. Para pranchamento nulo a normal reduz-se 
 
 \section{Bateria}
 
-A energia da bateria $E$ obedece a $\dot E = P_{\text{sol}} - P_{\text{voo}} - P_{\text{sis}}$, com $P_{\text{voo}}=Dv/\eta_p$ em voo nivelado e $P_{\text{sis}}$ a carga constante de aviónica e \emph{payload}. A descarga nunca é limitada, mas a carga é travada de forma suave à medida que $E$ se aproxima da capacidade, por um fator de aceitação de carga entre um e zero, um \emph{smoothstep} cúbico contínuo e de derivada contínua, para não partir as derivadas usadas pelo otimizador. Sem este limite a bateria carregaria acima da carga cheia ao meio-dia e bancaria todo o excedente solar, o que é fisicamente impossível, e a autonomia simulada da Fase zero seria de cerca de 14{,}3~h em vez de cerca de 10{,}9~h no equinócio de março.
+A energia da bateria $E$ obedece a $\dot E = P_{\text{sol}} - P_{\text{voo}} - P_{\text{sis}}$, com $P_{\text{voo}}=Dv/\eta_p$ em voo nivelado e $P_{\text{sis}}$ a carga constante de aviónica e \emph{payload}. A descarga nunca é limitada, mas a carga é travada de forma suave à medida que $E$ se aproxima da capacidade, por um fator de aceitação de carga entre um e zero, um \emph{smoothstep} cúbico contínuo e de derivada contínua, para não partir as derivadas usadas pelo otimizador. Sem este limite a bateria carregaria acima da carga cheia ao meio-dia e acumularia todo o excedente solar, o que é fisicamente impossível, e a autonomia simulada da Fase zero seria de cerca de 14{,}3~h em vez de cerca de 10{,}9~h no equinócio de março.
 
 \paragraph{Acoplamento massa-energia.} Aumentar a energia da bateria aumenta a sua massa. Sem este acoplamento, aumentar a bateria seria energia de graça e não existiria ótimo de dimensionamento:
 \begin{equation}
@@ -246,7 +246,7 @@ Cada fase é uma fase Dymos com transcrição de Radau. O tempo inicial é fixo:
 
 A Fase zero não otimiza nada. Integra a energia da bateria ao longo de vinte e quatro horas, com painel horizontal, céu limpo e velocidade fixa no valor de cruzeiro do cenário, e procura o melhor instante de descolagem por uma procura discreta, sem otimizar controlos.
 
-\paragraph{Alvos de validação.} A autonomia máxima publicada por Parada, 7,5~h no equinócio de março e cerca de 10~h no de setembro, é uma autonomia limitada por armazenamento, de definição própria difícil de replicar sem reproduzir o mesmo critério da tese. A fase valida por isso contra grandezas inequívocas do modelo solar de céu limpo, na condição de referência da tese: o pico de irradiância global horizontal ao meio-dia solar (cerca de 850 a 855~W/m$^2$ no equinócio de março), a irradiação diária (cerca de 6,1 a 6,2~kWh/m$^2$/dia) e a potência de cruzeiro (cerca de 61,5~W a 7,53~m/s). A autonomia simulada é reportada apenas como valor informativo: é o tempo máximo no ar a partir de uma descolagem ao amanhecer, definição diferente da usada na tese.
+\paragraph{Alvos de validação.} A autonomia máxima publicada por Parada, 7,5~h no equinócio de março e cerca de 10~h no de setembro, é uma autonomia limitada por armazenamento, de definição própria difícil de replicar sem reproduzir o mesmo critério da tese. A fase valida por isso contra grandezas inequívocas do modelo solar de céu limpo, na condição de referência da tese: o pico de irradiância global horizontal ao meio-dia solar (cerca de 850 a 855~W/m$^2$ no equinócio de março), a irradiação diária (cerca de 6,1 a 6,2~kWh/m$^2$/dia) e a potência de cruzeiro (cerca de 61,5~W a 7,53~m/s). A fase reporta a autonomia simulada apenas como valor informativo: é o tempo máximo no ar a partir de uma descolagem ao amanhecer, definição diferente da usada na tese.
 
 \paragraph{Resultado.} O pico de irradiância simulado é de 853,7~W/m$^2$ e a irradiação diária de 6,16~kWh/m$^2$, ambos dentro de 5\,\% dos valores de referência verificados de forma independente. A Figura~\ref{fig:fase0} mostra os perfis diários.
 
@@ -307,7 +307,7 @@ A Fase dois otimiza um loiter de vinte e quatro horas, a partir do meio-dia sola
 
 \paragraph{AtlantikSolar.} Fica acima da reserva ao longo da janela: a energia mínima da bateria é de 349~W\,h em céu limpo e 334~W\,h com $k_c=0{,}6$, contra uma reserva de 144~W\,h. A saturação desperdiça cerca de 1120 e 370~W\,h, respetivamente. A velocidade otimizada fica no limite inferior, 7,4~m/s, que é a velocidade de perda; não se guarda margem de perda. À velocidade de cenário, 9~m/s, os mínimos por integração para a frente descem a 269 e 238~W\,h. A integração para a frente a 7,4~m/s dá 351 e 328~W\,h, próximos dos valores de colocação, mas a solução de colocação ultrapassa a capacidade de 720~W\,h em cerca de 3\,\% no fim da janela, onde a saturação é abrupta. Simula-se uma única janela; a persistência de vários dias não é simulada.
 
-\paragraph{LEEUAV.} A restrição de reserva mínima é fisicamente inviável para um loiter de vinte e quatro horas, por uma margem larga: a bateria de cerca de 93~W\,h é pequena de mais para sustentar voo noturno, e a Fase zero já mostrava uma autonomia de apenas cerca de 10{,}9~h a partir de uma descolagem ao amanhecer. É um défice real e nenhuma reformulação o resolve. Por isso os testes de convergência usam o AtlantikSolar, a plataforma em que a pergunta tem resposta viável.
+\paragraph{LEEUAV.} A restrição de reserva mínima é fisicamente inviável para um loiter de vinte e quatro horas, por uma margem larga: a bateria de cerca de 93~W\,h é pequena de mais para sustentar voo noturno, e a Fase zero já mostrava uma autonomia de apenas cerca de 10{,}9~h a partir de uma descolagem ao amanhecer. É um défice real, que nenhuma reformulação resolve. Por isso os testes de convergência usam o AtlantikSolar, a plataforma em que a pergunta tem resposta viável.
 
 \begin{figure}[ht]
 \centering
@@ -330,7 +330,7 @@ n = \frac{1}{\cos\phi},\qquad \dot\psi = \frac{g\tan\phi}{v},
 \end{equation}
 e o $C_L$ de equilíbrio é o do voo nivelado multiplicado por $n$, pelo que o arrasto induzido sobe automaticamente com $n^2$. A normal do painel inclina-se com $\phi$ e $\psi$.
 
-\paragraph{Uma volta, duração fixa.} A fase otimiza uma única volta fechada, a uma posição do sol fixa, porque uma volta dura segundos a minutos, muito menos do que o necessário para o sol mudar de forma apreciável. A duração fixa-se ao período nominal $T=2\pi R/v_{\text{loiter}}$. Com a duração livre, o otimizador teria um atalho sem relação com o pranchamento: alongar a volta, bancando menos do que o mínimo de referência, aumenta sempre a energia acumulada. Com a duração fixa, o único grau de liberdade genuíno é a forma dos perfis de $\phi$ e $v$.
+\paragraph{Uma volta, duração fixa.} A fase otimiza uma única volta fechada, a uma posição do sol fixa, porque uma volta dura segundos a minutos, muito menos do que o necessário para o sol mudar de forma apreciável. A duração fixa-se ao período nominal $T=2\pi R/v_{\text{loiter}}$. Com a duração livre, o otimizador teria um atalho sem relação com o pranchamento: alongar a volta, pranchando menos do que o mínimo de referência, aumenta sempre a energia acumulada. Com a duração fixa, o único grau de liberdade genuíno é a forma dos perfis de $\phi$ e $v$.
 
 \paragraph{Referência de comparação.} O ganho mede-se contra uma volta de referência, com $\phi$ e $v$ constantes e o pranchamento mínimo para fechar a órbita na mesma duração,
 \begin{equation}
@@ -350,7 +350,7 @@ Comparar a energia da órbita otimizada, vinda de uma malha de Radau grosseira, 
 \begin{itemize}
   \item a referência é resolvida na \emph{mesma} transcrição de Radau (mesmo número de segmentos e ordem) que a órbita otimizada;
   \item uma verificação de sanidade exige que a energia otimizada nunca fique abaixo da referência além de uma tolerância pequena, e trata o caso contrário como ganho inválido nessa malha;
-  \item corre-se a fase a 10, 16 e 24 segmentos, com refinamento sucessivo quando uma malha não dá um ganho válido, e o ganho só se reporta como físico se estabilizar entre as duas malhas mais finas, com o mesmo sinal, \emph{e} ficar acima de um piso de ruído de 0,1\,\% da energia de referência.
+  \item corre-se a fase a 10, 16 e 24 segmentos, com refinamento sucessivo quando uma malha não dá um ganho válido, e só se reporta o ganho como físico se estabilizar entre as duas malhas mais finas, com o mesmo sinal, \emph{e} ficar acima de um piso de ruído de 0,1\,\% da energia de referência.
 \end{itemize}
 
 \subsection{Resultado}
@@ -397,7 +397,7 @@ Para além da otimização por colocação direta, uma simulação resolve as eq
 
 \paragraph{Perfil de controlo por omissão.} O controlo é prescrito em função da distância percorrida $x$: cruzeiro de saída nivelado, planeio de descida até $x=r$ com o motor desligado e subida de regresso entre $x=r$ e $x=2r$ com potência elevada até a altura voltar ao loiter, nivelando depois em cruzeiro. A energia da subida de regresso domina o custo.
 
-\paragraph{Verificação de consistência.} Integrando para a frente com os controlos já otimizados pela Fase um, reconstruídos por um polinómio próprio em cada segmento de colocação de Radau, a trajetória deve bater com a solução de colocação. A energia total consumida bate dentro de $10^{-6}$ relativo e o interior da trajetória dentro de tolerância folgada. Não se compara o último nó: um estado com valor final fixo tem esse valor extrapolado pela transcrição de Radau a partir dos nós interiores, e pode corresponder a uma manobra final abrupta, sensível a reproduzir por integração aberta, por uma razão estrutural da transcrição, que não indica erro de implementação. $T$, $D$ e $L$ recalculados em Python puro batem exatamente, nó a nó, com a Fase um, o que confirma que a física partilhada está correta. A dinâmica fica assim validada por dois métodos independentes.
+\paragraph{Verificação de consistência.} Integrando para a frente com os controlos já otimizados pela Fase um, reconstruídos por um polinómio próprio em cada segmento de colocação de Radau, a trajetória deve bater com a solução de colocação. A energia total consumida bate dentro de $10^{-6}$ relativo e o interior da trajetória dentro de tolerância folgada. Não se compara o último nó: um estado com valor final fixo tem esse valor extrapolado pela transcrição de Radau a partir dos nós interiores, e pode corresponder a uma manobra final abrupta, sensível a reproduzir por integração aberta, por uma razão estrutural da transcrição, sem que isso indique erro de implementação. $T$, $D$ e $L$ recalculados em Python puro batem exatamente, nó a nó, com a Fase um, o que confirma que a física partilhada está correta. A dinâmica fica assim validada por dois métodos independentes.
 
 \begin{figure}[ht]
 \centering
@@ -416,7 +416,7 @@ Existe um ótimo porque uma bateria pequena de mais não atravessa a noite, e um
 
 \subsection{Restrições de viabilidade}
 
-Este compromisso sozinho é enganador: sem restrição de massa, o acoplamento massa-energia deixa a massa crescer sem limite e o ótimo seria de cerca de 3960~W\,h, uma bateria de 15,8~kg num avião de 6,93~kg, fisicamente impossível. O varrimento aplica duas restrições a cada tamanho:
+Sozinho, este compromisso engana: sem restrição de massa, o acoplamento massa-energia deixa a massa crescer sem limite e o ótimo seria de cerca de 3960~W\,h, uma bateria de 15,8~kg num avião de 6,93~kg, fisicamente impossível. O varrimento aplica duas restrições a cada tamanho:
 \begin{itemize}
   \item Restrição estrutural, a que limita de facto: a massa total não pode exceder a massa máxima de descolagem (7,5~kg para o AtlantikSolar, derivada da massa de projeto mais a carga máxima de \emph{payload}, um pressuposto aceite; 6,49~kg para o LEEUAV, por margem proporcional);
   \item Condição de descolagem: a velocidade de descolagem $v_{\text{lof}}=\sqrt{2mg/(\rho S C_{L,\max})}$ tem de ficar dentro do envelope, $v_{\text{lof}}\le v_{\max}$. Esta condição sozinha é permissiva.
@@ -456,7 +456,7 @@ Numa aeronave solar a margem de propulsão é pequena: para o AtlantikSolar, \co
   \item ao \emph{dash} nominal (0,9 de $v_{\max}$ pedidos, 16,2~m/s atingidos à chegada por saturação de potência), $T=10{,}6$~min, a troco de 133~kJ por excursão (mais 60\,\%) e de apenas 2 excursões noturnas;
   \item $T$ cresce de forma aproximadamente linear com $r$, de cerca de 2,6~min a 2~km a 15,7~min a 15~km, ao \emph{dash} nominal.
 \end{itemize}
-O AtlantikSolar corta o tempo de resposta quase para metade a fazer \emph{dash}, mas paga-o em energia, e não vai além de cerca de 16,5~m/s por muito que se peça; em 10~km ainda está a acelerar quando chega, a 16,2~m/s. Para $r=10$~km o LEEUAV responde em 10,1~min. A energia de excursão é toda a energia propulsiva da saída, embora a margem de persistência já inclua o consumo de loiter no mesmo período; neste aspeto a capacidade noturna é conservadora.
+O AtlantikSolar corta o tempo de resposta quase para metade a fazer \emph{dash}, mas paga-o em energia, e não vai além de cerca de 16,5~m/s por muito que se peça; em 10~km ainda está a acelerar quando chega, a 16,2~m/s. Para $r=10$~km o LEEUAV responde em 10,1~min. A energia de excursão é toda a energia propulsiva da saída, embora a margem de persistência já inclua o consumo de loiter no mesmo período; neste aspeto, a capacidade noturna é conservadora.
 
 \begin{figure}[ht]
 \centering
@@ -500,7 +500,7 @@ Drones $N$ & 33 & 81 & 117 & 162 \\
 \end{tabular}
 \end{table}
 
-Para o LEEUAV ($r=20{,}3$~km) a cobertura geográfica exige $M=48$ zonas, mas a capacidade noturna é \textbf{zero}. A frota ($N=96$, 1 mais 1 de reserva por zona) serve só de dia.
+Para o LEEUAV ($r=20{,}3$~km) a cobertura geográfica exige $M=48$ zonas, mas a capacidade noturna é zero. A frota ($N=96$, 1 mais 1 de reserva por zona) serve só de dia.
 
 \begin{figure}[ht]
 \centering
@@ -522,9 +522,9 @@ A cada passo calcula-se a trajetória de energia requerida $E_{\text{req}}(t)$, 
   \item com histerese: só regressa a nominal quando $m$ sobe confortavelmente acima de $m_{\text{low}}$.
 \end{itemize}
 
-\paragraph{Decisão de desenho.} A lei nunca escolhe velocidade acima de $v_{\text{loiter}}$, e por isso não pode converter o excedente das horas de saturação em velocidade ou alcance extra. Nessas horas, voar a $v_{\text{loiter}}$ é a ação correta: o consumo extra face a $v_{mp}$ é coberto por sol que de outro modo se perderia, e abrandar só degradaria a vigilância. A energia da bateria é uma \emph{restrição} ($E\ge E_{\text{req}}$), nunca um objetivo a maximizar.
+\paragraph{Decisão de desenho.} A lei nunca escolhe velocidade acima de $v_{\text{loiter}}$, e por isso não pode converter o excedente das horas de saturação em velocidade ou alcance extra. Nessas horas, voar a $v_{\text{loiter}}$ é a ação correta: o consumo extra face a $v_{mp}$ é coberto por sol que de outro modo se perderia, e abrandar só degradaria a vigilância. A lei trata a energia da bateria apenas como \emph{restrição} ($E\ge E_{\text{req}}$).
 
-A política compara-se com o loiter a $v_{\text{loiter}}$ fixa (o plano ingénuo) e com o melhor loiter a velocidade constante escolhido sobre a previsão, sob o mesmo $k_c$ real. Todas as corridas começam ao meio-dia solar com a bateria cheia. O cenário do equinócio de março fixa $v_{\text{loiter}}=7{,}53$~m/s (a velocidade de cruzeiro do LEEUAV), também quando corrido com o AtlantikSolar.
+Compara-se a política com o loiter a $v_{\text{loiter}}$ fixa (o plano ingénuo) e com o melhor loiter a velocidade constante escolhido sobre a previsão, sob o mesmo $k_c$ real. Todas as corridas começam ao meio-dia solar com a bateria cheia. O cenário do equinócio de março fixa $v_{\text{loiter}}=7{,}53$~m/s (a velocidade de cruzeiro do LEEUAV), também quando corrido com o AtlantikSolar.
 
 \subsection{Resultados}
 
@@ -544,7 +544,7 @@ Défice físico real, LEEUAV & Nenhum plano atravessa a noite: política $-544$~
 \end{tabular}
 \end{table}
 
-É um resultado nulo. A política ganha cerca de 1~W\,h sobre o plano ingénuo sob erro de previsão severo e nunca bate a melhor velocidade constante nestes casos. Num \emph{airframe} eficiente a curva de potência é rasa, pelo que a velocidade dentro do envelope de loiter tem pouca autoridade energética.
+É um resultado nulo. A política ganha cerca de 1~W\,h sobre o plano ingénuo sob erro de previsão severo e nunca bate a melhor velocidade constante nestes casos. Numa aeronave eficiente a curva de potência é rasa, pelo que a velocidade dentro do envelope de loiter tem pouca autoridade energética.
 
 \begin{figure}[ht]
 \centering
@@ -623,7 +623,7 @@ O número $r$ deriva da inversão de $T(r)$ (bloco D), que combina a latência d
 
 \paragraph{Testes automáticos.} A suite de testes tem 152 testes que passam e 1 que é saltado (o módulo da Fase três, sem pyOptSparse). Cobre a coerência dos ficheiros de aeronave, a aerodinâmica e as suas derivadas, o modelo solar (declinação, pico de irradiância e irradiação diária contra a tese de Parada, vetor do sol e normal do painel), os ODEs de loiter nivelado e tridimensional, a convergência das fases com ficheiros sintéticos e com as aeronaves reais, a verificação de sanidade da Fase três, a simulação por integração para a frente, o acoplamento massa-energia, o dimensionamento, o tempo de resposta, a cobertura e o guiamento.
 
-\paragraph{Validação no inequívoco.} O modelo solar valida-se contra grandezas de definição inequívoca (pico de irradiância e irradiação diária) em vez de grandezas de definição própria difícil de replicar, como a autonomia limitada por armazenamento. A diferença de energia entre agosto e março reflete a diferença de velocidade de cruzeiro entre os cenários; não indica erro do modelo solar.
+\paragraph{Validação no inequívoco.} O modelo solar valida-se contra grandezas de definição inequívoca (pico de irradiância e irradiação diária) em vez de grandezas de definição própria difícil de replicar, como a autonomia limitada por armazenamento. A diferença de energia entre agosto e março reflete a diferença de velocidade de cruzeiro entre os cenários, sem indicar erro do modelo solar.
 
 \paragraph{Ganho do pranchamento.} O ganho de $+1{,}28$\,\% a malha grosseira não sobrevive ao refinamento: muda de sinal e deixa de convergir, por ser a diferença entre dois números grandes com erros de discretização diferentes. O resultado final é nulo.
 
@@ -651,7 +651,7 @@ O número $r$ deriva da inversão de $T(r)$ (bloco D), que combina a latência d
 \chapter{Conclusão}\label{cap:conclusao}
 % ====================================================================
 
-Para o AtlantikSolar a frase de topo só fecha sob as suas condições: sem vento e em céu limpo, 162 drones em 54 zonas alcançam 95\,\% da área historicamente ardida em menos de 20 minutos após o alerta. O resultado é frágil. A operação noturna tem cerca de 10\,\% de folga de energia por excursão e perde-se com um índice de céu limpo de 0,8 ou uma carga de sistema de 8~W, e um vento de frente moderado multiplica a frota. Deve ler-se como um exercício de dimensionamento sob pressupostos declarados, não como um projeto implementável. O LEEUAV não é viável para voo persistente. O pranchamento assimétrico e o guiamento em laço fechado são resultados nulos.
+Para o AtlantikSolar a frase de topo só fecha sob as suas condições: sem vento e em céu limpo, 162 drones em 54 zonas alcançam 95\,\% da área historicamente ardida em menos de 20 minutos após o alerta. O resultado é frágil. A operação noturna tem cerca de 10\,\% de folga de energia por excursão e perde-se com um índice de céu limpo de 0,8 ou uma carga de sistema de 8~W, e um vento de frente moderado multiplica a frota. Deve ler-se como um exercício de dimensionamento sob pressupostos declarados, ainda aquém de um projeto implementável. O LEEUAV não é viável para voo persistente. O pranchamento assimétrico e o guiamento em laço fechado são resultados nulos.
 
 % ====================================================================
 \appendix

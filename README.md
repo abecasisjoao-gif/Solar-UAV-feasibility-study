@@ -69,9 +69,9 @@ The orbit shape is free so that the banking can adapt to the sun. With a start p
 
 Closure is a periodic linkage from the phase to itself (`traj.link_phases`), with final `x`, `y` equal to initial. `x(0) = y(0) = 0` is not imposed. Fixing the start at the zone centre would force the whole orbit diameter inside the radius, almost twice as restrictive as intended, and led to severe IPOPT infeasibility near the exact zone radius.
 
-Sign convention of `panel_normal_vector`. In a coordinated turn the horizontal lift component points to the centre of the turn, so the panel normal tilts toward the inside of the turn. Direct integration of the kinematics confirms it. By symmetry in `psi` the convention does not change the achievable gain, only which side the reported orbit tightens.
+Sign convention of `panel_normal_vector`. In a coordinated turn the horizontal lift component points to the centre of the turn, so the panel normal tilts toward the inside of the turn. Direct integration of the kinematics confirms it. By symmetry in `psi` the convention leaves the achievable gain unchanged and only decides which side the reported orbit tightens.
 
-Bank envelope. `phi` lies between zero and `phi_max = arccos(1 / n_max)`, from `flight_envelope.load_factor_max_n`. For `n_max` = 2 that is about 60°. Speed is free between `v_min` and `v_max`. In practice the `CL` envelope, not the structural load factor, limits the useful bank at a given speed.
+Bank envelope. `phi` lies between zero and `phi_max = arccos(1 / n_max)`, from `flight_envelope.load_factor_max_n`. For `n_max` = 2 that is about 60°. Speed is free between `v_min` and `v_max`. In practice it is the `CL` envelope that limits the useful bank at a given speed, ahead of the structural load factor.
 
 Initial guess. `set_initial_guess` starts exactly from the reference turn solved on the same mesh by `solve_reference_on_mesh`, a point that is feasible by construction. Seeding an arbitrary asymmetric profile can lead IPOPT to a genuine local optimum worse than the reference.
 
@@ -89,7 +89,7 @@ Parada's published maximum endurance, 7.5 hours at the March equinox and about 1
 
 ## Forward-integration excursion simulation
 
-A second simulation solves the Phase one state equations by forward integration (`scipy.integrate.solve_ivp`), with prescribed rather than optimized controls. States and dynamics are exactly those of Phase one. It answers what a given control profile does and does not search for the best one. It lives in `src/sim/excursion_forward.py`; the right-hand side, `excursion_rhs`, is pure Python with the same aerodynamics and propulsion formulas, which avoids assembling an OpenMDAO component graph at every integrator evaluation.
+A second simulation solves the Phase one state equations by forward integration (`scipy.integrate.solve_ivp`), with controls that are prescribed in advance, without optimization. States and dynamics are exactly those of Phase one. It answers what a given control profile does and does not search for the best one. It lives in `src/sim/excursion_forward.py`; the right-hand side, `excursion_rhs`, is pure Python with the same aerodynamics and propulsion formulas, which avoids assembling an OpenMDAO component graph at every integrator evaluation.
 
 ### Default control profile
 
@@ -195,7 +195,7 @@ Block C, in `src/sim/coverage.py`, closes the headline sentence by combining `T(
 
 1. `r` from the response budget. `radius_from_response_budget` inverts the monotonic `T(r)` for the largest `r` meeting `target_response_time_min`.
 2. Risk field. A latitude-longitude grid normalized to [0, 1], of one of two types:
-   - `parametric` (`config/risco/portugal_parametrico.yaml`): background value plus Gaussian hotspots, roughly following the historical regional ranking of burned area. It is illustrative, not an official map.
+   - `parametric` (`config/risco/portugal_parametrico.yaml`): background value plus Gaussian hotspots, roughly following the historical regional ranking of burned area. It is an illustrative map with no official status.
    - `pointfile` (`config/risco/portugal_icnf_areaardida.yaml`): the real data path. `data/build_risco_pontos.py` downloads ICNF's national burned area cartography (public ArcGIS REST portal, 2011-2024), takes each polygon's centroid and aggregates burned hectares on a 0.05° grid into `data/risco_pontos.csv`, with provenance in `data/risco_pontos_fonte.md`. Neither file is versioned. Regenerate with `python data/build_risco_pontos.py` (network needed) or `--from-raw` from the local cache.
 3. Zone placement. `greedy_weighted_cover` repeatedly places the station covering the most uncovered demand until `covered_risk_target`. The denominator is all demand: raw burned hectares for `pointfile` (stations within `station_max_distance_km` of a point), or all cells for `parametric` (where `risk_threshold` only restricts station positions). `M` is the number of zones.
 4. Number of drones, with night load sharing. Block D's night capacity is per drone, and `k` drones on station in a zone sustain `k` times as many excursions. Each station is sized as `max(operational baseline, ceil(expected_night / capacity_per_drone))`, plus `drones_per_zone_reserve`, giving `N = M × (on_station + reserve)`. If capacity per drone is zero, no fleet size solves it: the summary sets `night_operations_infeasible_at_r` and the fleet covers daytime only.
@@ -228,7 +228,7 @@ Control law. A backward pass gives the required energy `E_req(t)`: the minimum t
 - otherwise: nominal mode, fly at `v_loiter`;
 - hysteresis: return to nominal only when `m` is comfortably above `m_low`.
 
-The law never exceeds `v_loiter`, so it cannot turn surplus from saturated hours into extra speed or range. When the battery is full, flying at mission speed is right: the extra consumption over `v_mp` is covered by sun that would be wasted. Battery energy is a constraint (`E ≥ E_req`), never an objective.
+The law never exceeds `v_loiter`, so it cannot turn surplus from saturated hours into extra speed or range. When the battery is full, flying at mission speed is right: the extra consumption over `v_mp` is covered by sun that would be wasted. Battery energy enters only as a constraint (`E ≥ E_req`).
 
 Comparison. Against two plans under the same real `kc`: fixed `v_loiter` (the naive plan) and the best constant speed chosen on the forecast.
 
@@ -489,7 +489,7 @@ uav-trajectory/
 ├── tests/                 # tests and synthetic fixtures
 ├── relatorio/             # reports in English and Portuguese, with figures
 ├── results/               # run outputs, ignored by git
-└── docs/                  # Phase one formulation and feasibility summary
+└── docs/                  # Phase one formulation, feasibility summary, ODE and Jacobian notes (PDF)
 ```
 
 Runtime artefacts (OpenMDAO and Dymos `*_out` directories, `__pycache__`, `.pytest_cache`) are covered by `.gitignore`.

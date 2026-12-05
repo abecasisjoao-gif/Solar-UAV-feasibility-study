@@ -14,7 +14,7 @@ O problema é transcrito por colocação direta, usando o Dymos sobre o OpenMDAO
 
 Cinco estados, todos em função do tempo:
 
-- `x`, posição horizontal, em metros. Ver a nota importante sobre o significado de `x` mais abaixo.
+- `x`, posição horizontal, em metros. Ver mais abaixo a nota sobre o significado de `x`.
 - `h`, altura, em metros.
 - `v`, velocidade aerodinâmica, em metros por segundo.
 - `gamma`, ângulo de trajetória, em radianos.
@@ -22,10 +22,7 @@ Cinco estados, todos em função do tempo:
 
 ### Controlos
 
-Dois controlos, ambos em função do tempo:
-
-- `C_L`, coeficiente de sustentação, adimensional.
-- `P`, potência elétrica, em watts.
+Há dois controlos, ambos em função do tempo: `C_L`, o coeficiente de sustentação, adimensional, e `P`, a potência elétrica, em watts.
 
 ### Tempo
 
@@ -81,37 +78,23 @@ Ao longo de todo o voo:
 - `gamma` entre `gamma_min` e `gamma_max`.
 - valor absoluto de `n` menor ou igual a `n_max`.
 
-As três primeiras estão implementadas como limites de caixa diretamente nos estados correspondentes, o que em colocação direta é equivalente a uma restrição de trajeto, aplicada em todos os nós da malha. A quarta, sobre o fator de carga, que não é um estado mas uma saída do ODE, está implementada como uma restrição de trajeto explícita, `phase.add_path_constraint('load_factor', ...)`.
+As três primeiras estão implementadas como limites de caixa diretamente nos estados correspondentes, o que em colocação direta é equivalente a uma restrição de trajeto, aplicada em todos os nós da malha. A quarta incide sobre o fator de carga, que é uma saída do ODE, e está implementada como uma restrição de trajeto explícita, `phase.add_path_constraint('load_factor', ...)`.
 
 ### Restrições de fronteira
 
-Partida do loiter:
+Na partida do loiter, `x` é igual a zero, `h` igual a `h_loiter`, `v` igual a `v_loiter`, `gamma` igual a zero e `E` igual a `E_0`.
 
-- `x` igual a zero.
-- `h` igual a `h_loiter`.
-- `v` igual a `v_loiter`.
-- `gamma` igual a zero.
-- `E` igual a `E_0`.
-
-Regresso ao loiter:
-
-- `h` igual a `h_loiter`.
-- `v` igual a `v_loiter`.
-- `gamma` igual a zero.
-- `E` livre, acima da reserva.
-- `x` igual a `2r`, ver a nota sobre o significado de `x` abaixo.
+No regresso ao loiter, `h` é igual a `h_loiter`, `v` igual a `v_loiter`, `gamma` igual a zero, `E` é livre, acima da reserva, e `x` é igual a `2r` (ver abaixo a nota sobre o significado de `x`).
 
 ### Limites de caixa
 
-- `h` entre `h_min` e `h_max`.
-- `C_L` entre `C_L_min` e `C_L_max`.
-- `P` entre zero e `P_max`.
+A altura `h` fica entre `h_min` e `h_max`, `C_L` entre `C_L_min` e `C_L_max`, e `P` entre zero e `P_max`.
 
-## Nota importante: `x` é distância percorrida, não posição com sinal
+## Nota: `x` é a distância percorrida
 
 A dinâmica dada, `x_dot = v cos(gamma)`, com `gamma` limitado a um intervalo realista de ângulo de trajetória, longe de mais ou menos noventa graus, tem sempre `cos(gamma)` positivo. Logo `x` é não decrescente ao longo de toda a fase, porque estas equações não têm nenhum mecanismo de guinada que inverta o sentido do movimento horizontal.
 
-Por isso `x` representa aqui a distância percorrida ao longo da trajetória desde o loiter, e não uma coordenada cartesiana com sinal fixa no referencial de terra. A excursão ida e volta é modelada como uma trajetória em que `x` cresce de zero, na partida, até `r`, na observação, a meio da fase, e continua a crescer até `2r`, no regresso ao loiter, no final da fase. A guinada de cento e oitenta graus que na realidade leva a aeronave de volta na direção do loiter, depois de observar o alvo, não entra nestas equações de plano vertical, e assume-se instantânea e sem custo energético relevante nesta formulação, tal como é usual em problemas de alcance ida e volta na literatura de otimização de trajetória.
+Por isso `x` representa aqui a distância percorrida ao longo da trajetória desde o loiter, sem o sinal de uma coordenada cartesiana fixa no referencial de terra. A excursão ida e volta é modelada como uma trajetória em que `x` cresce de zero, na partida, até `r`, na observação, a meio da fase, e continua a crescer até `2r`, no regresso ao loiter, no final da fase. A guinada de cento e oitenta graus que na realidade leva a aeronave de volta na direção do loiter, depois de observar o alvo, não entra nestas equações de plano vertical, e assume-se instantânea e sem custo energético relevante nesta formulação, tal como é usual em problemas de alcance ida e volta na literatura de otimização de trajetória.
 
 A distância física ao loiter, para efeitos de traçado e leitura da solução, obtém-se por reflexão em torno do ponto de observação:
 
@@ -125,15 +108,15 @@ distancia_ao_loiter(t) = r - |x(t) - r|
 
 A condição de observação exige que, nalgum instante interior da excursão, `x` seja igual a `r` e `h` seja no máximo `h_obs`.
 
-O Dymos não suporta nativamente uma restrição de fronteira num instante interior livre, dentro de uma única fase, a sua API de restrição de fronteira, `add_boundary_constraint`, aceita apenas `loc` igual a `initial` ou `final`.
+O Dymos não suporta nativamente uma restrição de fronteira num instante interior livre, dentro de uma única fase. A sua API de restrição de fronteira, `add_boundary_constraint`, aceita apenas `loc` igual a `initial` ou `final`.
 
-A alternativa mais geral e correta para o caso assimétrico é dividir a excursão em duas fases Dymos dentro da mesma `Trajectory`, uma de ida e outra de regresso, ligadas por uma restrição de continuidade no ponto de encontro, e aplicar aí uma restrição de fronteira genuína, `x` igual a `r` e `h` menor ou igual a `h_obs`, na fronteira final da fase de ida ou inicial da fase de regresso. Essa é a estrutura multi-fase a usar se a simetria deixar de valer; a Fase um não a usa.
+A alternativa mais geral e correta para o caso assimétrico é dividir a excursão em duas fases Dymos dentro da mesma `Trajectory`, uma de ida e outra de regresso, ligadas por uma restrição de continuidade no ponto de encontro, e aplicar aí uma verdadeira restrição de fronteira, `x` igual a `r` e `h` menor ou igual a `h_obs`, na fronteira final da fase de ida ou inicial da fase de regresso. Essa é a estrutura multi-fase a usar se a simetria deixar de valer; a Fase um não a usa.
 
 A Fase um usa uma única fase Dymos. A condição de observação é imposta diretamente sobre a saída de timeseries no nó da malha de colocação mais próximo do meio da duração da fase, `tau` igual a zero em tempo normalizado. Como as condições de fronteira desta excursão são simétricas, a aeronave parte e regressa ao mesmo estado de loiter, é razoável esperar que o ponto de observação caia perto do meio da duração ótima. Esta é uma simplificação de modelagem, válida para esta formulação simétrica ida e volta, e deixa de ser apropriada se a dinâmica deixar de ser simétrica, por exemplo com vento persistente ou com perfis de subida e descida muito diferentes, caso em que a alternativa multi-fase acima é a que deve ser usada.
 
 Para que exista um nó exatamente no meio normalizado da fase é preciso que o número de segmentos de colocação seja par, condição verificada em `build_phase1_problem`.
 
-A restrição em si é imposta diretamente no `Problem`, `prob.model.add_constraint(...)`, sobre a saída `timeseries.x` e `timeseries.h` no índice do nó de meio de fase, em vez de usar a API de restrição de trajeto ou de fronteira do Dymos, que não cobre este caso.
+A restrição em si é imposta diretamente no `Problem`, `prob.model.add_constraint(...)`, sobre a saída `timeseries.x` e `timeseries.h` no índice do nó de meio de fase. A API de restrição de trajeto ou de fronteira do Dymos não cobre este caso.
 
 ## Critério de validação
 
