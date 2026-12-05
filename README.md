@@ -1,5 +1,7 @@
 # uav-trajectory
 
+[English summary](README.en.md)
+
 Motor de otimização de trajetória para um UAV solar de voo persistente, dedicado à vigilância de incêndios. É a coluna de simulação e GNC de um estudo de viabilidade. Está construído em Dymos sobre o OpenMDAO e é agnóstico à aeronave. Todos os parâmetros de aeronave e de cenário entram por ficheiro YAML, e nenhum valor está cravado no código. A plataforma, o cenário e a fase escolhem-se em runtime por linha de comando.
 
 A conclusão de topo do estudo está em [`docs/sintese_viabilidade.md`](docs/sintese_viabilidade.md). Tem a forma "N drones em M zonas garantem resposta em menos de T minutos, dado um raio de excursão r", instanciada com números para as duas plataformas. Este README documenta a arquitetura, cada fase e ferramenta, e as notas de formulação.
@@ -150,19 +152,19 @@ Quando o tamanho da bateria muda, a massa total muda. A aerodinâmica e o consum
 `src/sim/battery_sizing.py` varre o tamanho da bateria e calcula, para cada tamanho, três quantidades, reutilizando o modelo de energia já existente no motor:
 
 - a energia de uma excursão, por integração para a frente com o perfil de controlo simples por omissão (ver a secção acima);
-- a margem de persistência no loiter diário, que é o mínimo da energia da bateria ao longo de vinte e quatro horas de loiter solar a partir da descolagem ao amanhecer, menos a reserva mínima. Usa a simulação de balanço de energia da Fase zero, `src/phases/phase0_reproduce.py`, sem repetir a busca do melhor instante de descolagem, porque a descolagem ao amanhecer já é a escolha operacional documentada nessa fase;
+- a margem de persistência, o mínimo da energia da bateria ao longo de vinte e quatro horas a partir do meio-dia solar com a bateria cheia, menos a reserva;
 - a capacidade de excursões noturnas, ou seja, quantas excursões a margem de persistência cobre. É zero se a margem for negativa, caso em que a aeronave nem sequer atravessa a noite.
 
 O ótimo existe por dois efeitos opostos. Uma bateria pequena de mais não atravessa a noite: a margem é negativa e a capacidade de excursões noturnas é nula. Uma bateria grande de mais pesa mais. O coeficiente de sustentação de equilíbrio de voo nivelado cresce com a massa, e o arrasto induzido sobe de forma aproximadamente quadrática. A partir de certo ponto o consumo extra supera o que a energia solar do dia consegue cobrir, e a margem de persistência decresce.
 
-Este compromisso, sozinho, engana. O acoplamento massa-energia deixa a massa crescer sem limite, e o ótimo encontrado pode ser fisicamente impossível. Sem restrição de viabilidade, o ótimo seria de cerca de 4700 W·h, uma bateria de 18.7 kg num avião de 6.93 kg, muito acima do que o airframe pode alguma vez levantar. Por isso o varrimento aplica duas restrições a cada tamanho de bateria:
+Este compromisso, sozinho, engana. O acoplamento massa-energia deixa a massa crescer sem limite, e o ótimo encontrado pode ser fisicamente impossível. Sem restrição de viabilidade, o ótimo seria de cerca de 3960 W·h, uma bateria de 15.8 kg num avião de 6.93 kg, muito acima do que o airframe pode alguma vez levantar. Por isso o varrimento aplica duas restrições a cada tamanho de bateria:
 
 - **Restrição estrutural, a que de facto limita.** A massa total, avião mais bateria, não pode exceder `mass.max_takeoff_mass`, um campo novo do YAML de aeronave. Para o AtlantikSolar o valor é 7.5 kg. Deriva da massa de projeto do JFR 81h, 6.93 kg, mais a carga máxima de payload referida nos artigos ETH Zurich, da ordem dos 7.5 a 8 kg. Adotou-se o limite inferior, por ser conservador, como pressuposto aceite (ESTIMATIVA estrutural). Para o LEEUAV o valor é 6.49 kg, obtido pela mesma margem estrutural proporcional aplicada à massa de projeto da tese da Parada, que não indica uma massa máxima de descolagem separada.
 - **Condição de lift off, aerodinâmica, verificação secundária.** A velocidade de descolagem, ou de perda, é `v_lof = sqrt(2 m g / (rho S C_Lmax))`. Cresce com a massa e tem de ficar dentro do envelope de voo, `v_lof <= v_max`. Se não ficar, a aeronave não gera sustentação suficiente a nenhuma velocidade admissível. Esta condição, sozinha, é permissiva e deixa passar massas ainda grandes quando `v_max` é alto: para o AtlantikSolar, mesmo a 20 kg de massa total o `v_lof` fica bem abaixo de `v_max`, 20.8 m/s. Quem limita de facto é a restrição estrutural acima, mas o varrimento verifica as duas (ver `find_optimal_capacity` e `_liftoff_speed_m_s` em `src/sim/battery_sizing.py`).
 
 Um tamanho de bateria que viole qualquer uma das duas fica marcado como infazível e fora da procura do ótimo. O resultado indica se o ótimo constrangido é interior, ainda longe do limite de massa máxima de descolagem, ou de canto, encostado a esse limite. No segundo caso, a aeronave já usa toda a bateria que o airframe permite.
 
-Para o AtlantikSolar real com o cenário `loiter_verao`, um varrimento fino entre 0.15 e 1.5 vezes a capacidade original encontra o ótimo constrangido em **811.9 W·h**, muito perto da bateria real de 720 W·h. A massa total é 7.24 kg contra 7.5 kg máximos, com 9 excursões noturnas (ver `tests/test_battery_sizing.py`). O ótimo é interior, mas a capacidade de excursões noturnas satura em 9 a partir desse ponto e não sobe até ao limite de massa. O AtlantikSolar real está, portanto, muito perto do tamanho de bateria que o airframe comporta, e não a meio caminho de um ótimo muito maior.
+Para o AtlantikSolar com o cenário `loiter_verao`, um varrimento de 40 tamanhos entre 0.15 e 1.5 vezes a capacidade original encontra o melhor tamanho fazível em **856 W·h**, massa total 7.42 kg contra 7.5 kg máximos, com 8 excursões noturnas. É um ótimo de canto, no limite de massa. Sem esse limite o ótimo seria de cerca de 3960 W·h, fisicamente impossível.
 
 ### Como correr
 
@@ -196,11 +198,8 @@ Voar mais depressa encurta `T`, mas gasta mais energia por excursão. Isso reduz
 
 **Numa aeronave solar a margem de propulsão é pequena, e a velocidade de dash útil satura cedo.** No AtlantikSolar, `power_max` são apenas 150 W contra 45 W de cruzeiro. O voo nivelado só é sustentável até cerca de 16.5 m/s. Acima disso a potência de dash satura em `power_max` e a velocidade estabiliza abaixo da pedida. O resultado assinala-o em `dash_power_saturated`. Para o AtlantikSolar real com o cenário `excursao_base` e `r` de 10 km:
 
-- à velocidade de loiter, sem dash, `T` é **19.0 min** (30 s + 1110 s; o trânsito é aproximadamente `r` a dividir pela velocidade de loiter). Cada excursão custa 83 kJ e a margem de 381 kJ dá 4 excursões noturnas;
-- ao dash nominal, `response.dash_speed_fraction` de 0.9 de `v_max`, pedem-se 18.7 m/s mas a saturação de potência deixa 16.2 m/s efetivos. `T` cai para **10.6 min** (30 s + 608 s). Cada excursão custa 133 kJ, mais 60 por cento, e a capacidade de excursões noturnas desce para 2;
-- ao dash nominal, `T` cresce de forma aproximadamente linear com `r`, de cerca de 2.6 min a 2 km até 15.7 min a 15 km.
-
-A dashar, o AtlantikSolar corta o tempo de resposta quase para metade, mas perde metade das excursões noturnas. Por muito que se peça, não passa dos 16.5 m/s.
+- à velocidade de loiter, sem dash, `T` é 19.0 min, com 83 kJ por excursão e 3 excursões noturnas para uma margem de 280 kJ;
+- ao dash nominal (16.2 m/s efetivos por saturação de potência), `T` é 10.6 min, com 133 kJ por excursão e 2 excursões noturnas.
 
 ### Como correr
 
@@ -223,16 +222,16 @@ O Bloco C, em `src/sim/coverage.py`, é uma ferramenta complementar fora da esca
 2. **Campo de risco sobre Portugal continental.** É uma grelha lat-lon do ficheiro de risco, normalizada ao intervalo zero a um. Há dois tipos:
    - `parametric` (`config/risco/portugal_parametrico.yaml`): um valor de fundo mais focos gaussianos. A magnitude relativa segue grosseiramente a ordenação histórica de área ardida por região, com o interior centro e norte no topo e o litoral e o sul mais baixos. É **ilustrativo e não um mapa oficial**.
    - `pointfile` (`config/risco/portugal_icnf_areaardida.yaml`): lê um CSV de colunas `lat,lon,weight` e espalha cada ponto por um núcleo gaussiano de `pointfile_sigma_km`. **Este é o caminho de dados reais.** `data/build_risco_pontos.py` descarrega a Cartografia Nacional de Áreas Ardidas do ICNF (portal ArcGIS REST público, uma camada de polígonos por ano, 2011-2024) e reprojeta para WGS84 no servidor. Calcula o centróide de cada polígono e agrega numa grelha de 0.05° somando a área ardida (ha) como peso. O resultado é `data/risco_pontos.csv`. A proveniência está em `data/risco_pontos_fonte.md` (gerado). Os ficheiros de dados não são versionados: regenera-se com `python data/build_risco_pontos.py` (com rede) ou com `--from-raw` a partir do cache local.
-3. **Colocação de zonas.** `greedy_weighted_cover` faz uma cobertura gulosa de discos de raio `r`, ponderada por risco vezes área de célula. Coloca repetidamente o centro de zona candidato que cobre mais risco por cobrir, até a fração de risco coberto atingir `covered_risk_target` ou deixar de haver ganho. Só se colocam estações em células com risco acima de `risk_threshold`, o que exclui o mar e as zonas de risco baixo. `M` é o número de zonas.
+3. **Colocação de zonas.** `greedy_weighted_cover` coloca repetidamente a estação que cobre mais procura por cobrir, até `covered_risk_target`. O denominador é toda a procura: hectares ardidos brutos no campo `pointfile` (estações a menos de `station_max_distance_km` de um ponto), ou todas as células no `parametric` (onde `risk_threshold` só restringe a posição das estações). `M` é o número de zonas.
 4. **Número de drones, com partilha de carga noturna.** A capacidade de excursões noturnas do Bloco D ao raio `r` é a capacidade **por drone**: quantas excursões noturnas completas a margem de persistência diária de um drone cobre. Uma zona com `k` drones em estação sustenta, por partilha de carga entre eles, `k` vezes essa capacidade numa noite. A estação de cada zona é então dimensionada para cobrir `expected_night_excursions_per_zone`: `drones_em_estação = max(baseline operacional, ⌈expected_night / capacidade_por_drone⌉)`. Soma-se a reserva de manutenção e indisponibilidade, `drones_per_zone_reserve`, e fica `N = M × (drones_em_estação + reserva)`. Se a capacidade por drone ao raio `r` for **zero**, nenhum drone atravessa a noite com margem para excursões e nenhum tamanho de frota resolve o problema. O resumo marca então `night_operations_infeasible_at_r` e a frota fica dimensionada só para cobertura de dia.
 
 O ficheiro de risco não segue o esquema `value / units / source` dos ficheiros de aeronave e de cenário, porque descreve um campo espacial e uma lista de focos. É carregado sem validação de esquema e validado à mão em `_validate_risk_config`.
 
-**Com o campo ilustrativo `portugal_parametrico`.** Para o AtlantikSolar real, cenário `excursao_base`, alvo de resposta de 20 min, o raio derivado é **19.3 km** (`T(r)` de 20.0 min, o orçamento é cumprido). A cobertura gulosa coloca **M = 32 zonas**, que cobrem **95.5 por cento** do risco ponderado. A 19.3 km cada drone sustenta só **1** excursão noturna, porque a margem de persistência diária (381 kJ) cobre uma saída. Assumem-se 2 por zona, por isso a estação de cada zona sobe de 1 para **2 drones** por partilha de carga, mais 1 de reserva: **N = M × 3 = 96 drones**.
+**Definição da fração coberta.** Para o campo de dados reais é a parte de todos os hectares ardidos (ICNF 2011-2024) a menos de `r` de uma estação. O alisamento `pointfile_sigma_km` só afeta o mapa desenhado.
 
-**Com o campo de dados reais `portugal_icnf_areaardida`** (área ardida ICNF 2011-2024, `pointfile_sigma_km = 15`), o `r` é o mesmo, **19.3 km**, porque deriva do orçamento de tempo de resposta e não depende do campo de risco. A área ardida real está muito mais concentrada no Pinhal Interior, na Serra da Estrela e nas Beiras do que os focos largos do campo paramétrico. Bastam por isso **M = 18 zonas** para cobrir 95 por cento do risco ponderado. Com a mesma estação de 2 + 1 de reserva por zona, **N = M × 3 = 54 drones**. As zonas caem quase todas no interior centro-norte (lat 39,7-42, lon −8,5 a −7,3). Monchique, dominado por um único evento em 2018, fica fora dos 95 por cento e só entraria com `covered_risk_target ≈ 0,98`. `M` é moderadamente sensível ao alisamento: `pointfile_sigma_km` de 10 / 15 / 20 / 25 km dá `M` de 15 / 18 / 24 / 26, sempre com ~95 por cento coberto. Adotou-se 15 km, que está na ordem do tamanho de um complexo de incêndio.
+Para o AtlantikSolar, `r` = 19.3 km, cobrir 95 % exige **M = 54 zonas e N = 162 drones** (2 em estação mais 1 de reserva). Para 50, 80 e 90 %: M = 11, 27, 39 e N = 33, 81, 117. O LEEUAV exige M = 48 e N = 96, só de dia. O campo paramétrico é ilustrativo, inclui mar e Espanha, e não dá um número nacional.
 
-**Para o LEEUAV real** a cobertura geográfica fecha de forma semelhante (`r` de 20,3 km, `M` de 19). A capacidade de excursões noturnas por drone ao raio derivado, porém, é **zero**: a bateria não atravessa a noite, o que é coerente com a Fase dois. O resumo marca `night_operations_infeasible_at_r`, porque nenhum tamanho de frota sustenta operação noturna a esse raio. A frota (`N = 38`, 1 + 1 por zona) fica dimensionada só para cobertura de dia. Com o AtlantikSolar a cobertura fecha e a frota é dimensionada para a expectativa de excursões noturnas. Com o LEEUAV a operação noturna é inviável a este raio por limitação de energia da plataforma e não por dimensionamento.
+A sensibilidade aos pressupostos, incluindo vento de frente, corre com `python -m src.sim.sensitivity`. A 6 m/s de vento de frente a frota sobe para 384 drones; com `kc` 0.8 perde-se a operação noturna.
 
 ### Como correr
 
@@ -266,14 +265,13 @@ O Bloco B, em `src/sim/guidance_policy.py`, é uma ferramenta complementar fora 
 
 ### Resultado
 
-| Caso | Resultado |
+| Caso | Margem mínima sobre a reserva |
 |---|---|
-| **Nominal** (previsão = realidade), AtlantikSolar / `loiter_verao` | A política em laço fechado é **idêntica** ao plano ingénuo: mesma margem mínima (157 W·h), 100 % de vigilância. Resultado nulo, como esperado: o plano offline já é adequado quando a previsão acerta. |
-| **Erro de previsão moderado** (`kc` 1.0 → 0.3-0.6) | O excedente de energia do AtlantikSolar absorve o erro; os dois planos continuam viáveis, a política não é precisa. |
-| **Erro de previsão severo** (`equinocio_marco`, `kc` 1.0 → 0.21) | O plano ingénuo **viola a reserva** (−4 W·h); a política em laço fechado **mantém-se viável** (+1 W·h) abrandando para `v_mp` durante ~12 % das horas de sol, mantendo 88 % da vigilância. **É aqui que o laço fechado ganha valor.** |
-| **Défice físico real**, LEEUAV / `loiter_verao` | Nenhum plano atravessa a noite. A política reduz o défice (−475 vs −804 W·h) abrandando quase todo o dia, mas não o fecha: falta de energia real, não um problema de guiamento. |
+| Nominal, AtlantikSolar, `loiter_verao` | política e plano ingénuo 125 W·h; melhor velocidade constante 207 W·h |
+| Erro severo, `equinocio_marco`, `kc` 1.0 → 0.21 | política −8, ingénuo −10, melhor constante −2 W·h: todos violam a reserva |
+| LEEUAV, `loiter_verao` | política −544, ingénuo −952 W·h |
 
-A banda onde a política ajuda de facto é **estreita**. Num airframe eficiente como o AtlantikSolar a curva de potência é rasa, e voar a `v_mp` em vez de `v_loiter` poupa muito pouca energia: `v_mp ≈ v_min`, poucos décimos de m/s abaixo de `v_loiter`. A alavanca de controlo, a velocidade dentro do envelope de loiter, tem pouca autoridade energética nesta plataforma. **No caso nominal a política em laço fechado não bate a otimização offline (resultado nulo). Só preserva a persistência que o plano ingénuo perde numa janela apertada de erro de previsão severo.** O valor prático está na inibição de excursões discricionárias sob stress de energia. Este balanço de loiter puro regista esse efeito, mas não o quantifica em detalhe.
+Resultado nulo: a política ganha cerca de 1 W·h sobre o plano ingénuo e não bate a melhor velocidade constante.
 
 ### Como correr
 
