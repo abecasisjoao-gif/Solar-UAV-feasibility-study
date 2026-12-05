@@ -19,3 +19,5 @@ python -m src.sim.sensitivity
 The ICNF portal data may change after the access date (5 September 2026), so a fresh download may not reproduce the numbers exactly. Use of this data requires crediting ICNF.
 
 Licence: Apache 2.0.
+
+Authors: João Abecasis and Rodrigo Basilio. Independent work, not affiliated with or endorsed by any institution.

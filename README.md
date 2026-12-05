@@ -579,3 +579,7 @@ uav-trajectory/
 `src/phases/phase3_loiter_3d.py` implementa a Fase três, a otimização central do estudo, sobre o `Loiter3DODE` de `src/ode/loiter_ode_3d.py` (ver a nota de cenário da Fase três acima).
 
 Os artefactos de tempo de execução (diretórios `*_out` do OpenMDAO e Dymos, `__pycache__` e `.pytest_cache`) estão cobertos por `.gitignore` e não são versionados.
+
+## Autores
+
+João Abecasis e Rodrigo Basilio. Trabalho independente, sem vínculo nem aval institucional.

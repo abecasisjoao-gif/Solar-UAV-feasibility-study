@@ -652,8 +652,8 @@ def _write_outputs(study: dict, run_dir: Path, aircraft_name: str) -> None:
         (naive, "v fixa (v_loiter)", "tab:orange"),
         (offline, "offline melhor v", "tab:green"),
     ]:
-        ax_e.plot(r["t_h"], np.array(r["E_j"]) / 3.6e6, label=name, color=color)
-    ax_e.plot(closed["t_h"], np.array(closed["e_req_j"]) / 3.6e6, "k--", lw=1, label="E_req (previsao)")
+        ax_e.plot(r["t_h"], np.array(r["E_j"]) / JOULES_PER_WATT_HOUR, label=name, color=color)
+    ax_e.plot(closed["t_h"], np.array(closed["e_req_j"]) / JOULES_PER_WATT_HOUR, "k--", lw=1, label="E_req (previsao)")
     e_res_wh = _aircraft_constants_reserve_wh(study)
     ax_e.axhline(e_res_wh, color="red", ls=":", label="reserva E_res")
     ax_e.set_ylabel("Energia da bateria [W*h]")
@@ -714,7 +714,7 @@ def _write_outputs(study: dict, run_dir: Path, aircraft_name: str) -> None:
 def _aircraft_constants_reserve_wh(study: dict) -> float:
     """Reserva em W*h para a linha do grafico, derivada da margem minima e da energia minima."""
     closed = study["closed_loop"]
-    return (closed["min_energy_j"] - closed["min_energy_margin_j"]) / 3.6e6
+    return (closed["min_energy_j"] - closed["min_energy_margin_j"]) / JOULES_PER_WATT_HOUR
 
 
 def main(argv=None) -> Path:

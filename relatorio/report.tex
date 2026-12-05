@@ -1,6 +1,6 @@
 % Report on the feasibility study: persistent-flight solar UAV for wildfire surveillance.
 % English version of relatorio.tex. Build with: latexmk -pdf report.tex
-% "TODO" comments mark points to review or complete (authorship, institution, references).
+%
 \documentclass[11pt,a4paper]{report}
 
 \usepackage[utf8]{inputenc}
@@ -14,7 +14,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \linespread{1.1}
-\graphicspath{{figuras/}}
+\graphicspath{{figuras_en/}}
 
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\unit}[1]{\,\mathrm{#1}}
@@ -22,7 +22,7 @@
 \title{Feasibility study of a persistent-flight solar UAV\\
 for wildfire surveillance in Portugal\\[0.5em]
 \large Trajectory optimization engine and fleet sizing}
-\author{TODO: author(s) \\ TODO: institution}
+\author{João Abecasis \and Rodrigo Basilio\thanks{The authors are students at Instituto Superior Técnico. This is independent work: it has no academic affiliation or official advisors, and the institute has not reviewed or endorsed it.}}
 \date{\today}
 
 \begin{document}
@@ -63,6 +63,10 @@ Answering it means linking four levels of analysis: the energy the aircraft coll
   \item An energy-aware closed-loop guidance policy.
   \item Two null results, reported as such, and an explicit list of accepted assumptions.
 \end{itemize}
+
+\section{Related work}
+
+Noth studied the design of solar airplanes for continuous flight \cite{noth2008}. Klesh and Kabamba treated energy-optimal path planning and perpetual endurance of solar aircraft \cite{klesh2009}, and Oettershagen et al.\ demonstrated multi-day flight with the AtlantikSolar \cite{oettershagen2017}. On the application side, Yuan et al.\ survey unmanned aerial vehicles for forest fire monitoring, detection and fighting \cite{yuan2015}, and Merino et al.\ describe a multi-vehicle system that monitors fire fronts \cite{merino2012}. Choosing station sites to cover demand within a service distance is the subject of the maximal covering location problem \cite{church1974}; the greedy placement used here is a simple heuristic for a closely related covering question. This is a short orientation, and the report makes no claim of novelty.
 
 \section{Report structure}
 
@@ -489,7 +493,7 @@ For the LEEUAV ($r=20.3$~km) the geographic coverage takes $M=48$ zones, but its
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.8\textwidth]{cobertura.png}
-\caption{Block C, AtlantikSolar: loiter zones and radius-$r$ discs over the smoothed burned-area density (figure labels in Portuguese).}
+\caption{Block C, AtlantikSolar: loiter zones and radius-$r$ discs over the smoothed burned-area density.}
 \label{fig:cobertura}
 \end{figure}
 
@@ -508,7 +512,7 @@ At each step the policy computes the required energy trajectory $E_{\text{req}}(
 
 \paragraph{Design decision.} The law never picks a speed above $v_{\text{loiter}}$, so it cannot convert the surplus of the saturation hours into extra speed or range. In those hours, flying at $v_{\text{loiter}}$ is the right action: the sun that would otherwise go to waste covers the extra consumption over $v_{mp}$, and slowing down would only degrade the surveillance. The battery energy is a \emph{constraint} ($E\ge E_{\text{req}}$) and never an objective to maximize.
 
-We compare the policy with the loiter at fixed $v_{\text{loiter}}$ (the naive plan) and with the best constant-speed loiter picked over the forecast, both under the same real $k_c$. All runs start at solar noon with a full battery.
+We compare the policy with the loiter at fixed $v_{\text{loiter}}$ (the naive plan) and with the best constant-speed loiter picked over the forecast, both under the same real $k_c$. All runs start at solar noon with a full battery. The March equinox scenario sets $v_{\text{loiter}}=7.53$~m/s (the LEEUAV cruise speed), also when run with the AtlantikSolar.
 
 \subsection{Results}
 
@@ -627,7 +631,7 @@ The model always returns a number, and the validation exists to tell the physica
   \item \textbf{Operations.} Launch and recovery sites, ground crew, failures, maintenance beyond a fixed spare, and battery ageing are not modelled.
   \item \textbf{Regulation and cost.} Beyond-line-of-sight authorisation, airspace restrictions, coexistence with firefighting aircraft, and acquisition or operating costs are not assessed.
   \item \textbf{Experimental validation.} The flight, power and battery models are not compared with measured flight time series, and no assumption in Section~\ref{sec:pressupostos} was bench tested. Only the solar model and cruise power are checked against reference values.
-  \item \textbf{Related work.} This report contains no literature review and makes no claim of novelty relative to other studies.
+  \item \textbf{Literature.} There is no systematic literature review, and results are not compared quantitatively with other studies.
   \item \textbf{Optimality.} Greedy zone placement is not proven minimal. Phase three optimizes one turn at a fixed sun position. The Phase two loiter height is not swept.
   \item \textbf{Datalink.} Radio latency is a constant, with no range-dependent term.
   \item \textbf{Other risk maps.} Hazard maps and the DGT management areas were not cross-checked.
@@ -691,7 +695,6 @@ uav-trajectory/
 % ====================================================================
 \begin{thebibliography}{99}
 
-% TODO: confirm and complete the details of each reference before submitting.
 
 \bibitem{oettershagen2017}
 P.~Oettershagen, A.~Melzer, T.~Mantel, K.~Rudin, T.~Stastny, B.~Wawrzacz, T.~Hinzmann, S.~Leutenegger, K.~Alexis, R.~Siegwart.
@@ -742,6 +745,31 @@ M.~\v{S}\'uri, J.~Hofierka.
 ICNF, Instituto da Conservação da Natureza e das Florestas.
 \newblock Cartografia Nacional de Áreas Ardidas, 2011 to 2024.
 \newblock \texttt{https://sigservices.icnf.pt/server/rest/services/BDG/areas\_ardidas/MapServer}, accessed 5 September 2026.
+
+\bibitem{klesh2009}
+A.~T. Klesh, P.~T. Kabamba.
+\newblock Solar-powered aircraft: energy-optimal path planning and perpetual endurance.
+\newblock \emph{Journal of Guidance, Control, and Dynamics}, 32(4):1320--1329, 2009.
+
+\bibitem{noth2008}
+A.~Noth.
+\newblock \emph{Design of Solar Powered Airplanes for Continuous Flight}.
+\newblock PhD thesis, ETH Zurich, 2008.
+
+\bibitem{merino2012}
+L.~Merino, F.~Caballero, J.~R. Martínez-de-Dios, I.~Maza, A.~Ollero.
+\newblock An unmanned aircraft system for automatic forest fire monitoring and measurement.
+\newblock \emph{Journal of Intelligent \& Robotic Systems}, 65:533--548, 2012.
+
+\bibitem{yuan2015}
+C.~Yuan, Y.~Zhang, Z.~Liu.
+\newblock A survey on technologies for automatic forest fire monitoring, detection, and fighting using unmanned aerial vehicles and remote sensing techniques.
+\newblock \emph{Canadian Journal of Forest Research}, 45(7):783--792, 2015.
+
+\bibitem{church1974}
+R.~Church, C.~ReVelle.
+\newblock The maximal covering location problem.
+\newblock \emph{Papers of the Regional Science Association}, 32:101--118, 1974.
 
 \end{thebibliography}
 

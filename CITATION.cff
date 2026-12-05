@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software or report, please cite it as below."
+title: "Feasibility study of a persistent-flight solar UAV for wildfire surveillance in Portugal"
+authors:
+  - given-names: "João"
+    family-names: "Abecasis"
+  - given-names: "Rodrigo"
+    family-names: "Basilio"
+license: Apache-2.0
+repository-code: "https://github.com/abecasisjoao-gif/Solar-UAV-feasibility-study"
