@@ -80,6 +80,10 @@ def _liftoff_speed_m_s(mass_kg: float, air_density: float, wing_area: float, cl_
     return math.sqrt(2.0 * mass_kg * GRAVITY / (air_density * wing_area * cl_max))
 
 
+# Hora solar de inicio da janela de persistencia.
+MARGIN_WINDOW_START_H = 12.0
+
+
 def _aircraft_params_with_capacity(aircraft_params: dict, capacity_wh: float, aircraft_name: str = "") -> dict:
     """Devolve uma copia dos parametros de aeronave com a bateria redimensionada.
 
@@ -114,26 +118,15 @@ def _aircraft_params_with_capacity(aircraft_params: dict, capacity_wh: float, ai
 
 
 def _daily_persistence_margin_j(aircraft_params: dict, scenario_params: dict, aircraft_name: str = "") -> float:
-    """Margem de persistencia no loiter diario: minimo da energia da bateria ao longo de
-    vinte e quatro horas, a partir da descolagem ao amanhecer, menos a reserva minima.
+    """Margem de persistencia: energia minima em vinte e quatro horas menos a reserva.
 
-    Reutiliza a simulacao de balanco de energia ja existente da Fase
-    zero, src/phases/phase0_reproduce.py, com painel horizontal e ceu
-    limpo, sem procurar o melhor instante de descolagem: a descolagem
-    ao amanhecer e a escolha operacional ja documentada nessa fase, ver
-    a nota de cabecalho de phase0_reproduce.py, e evita repetir a busca
-    de vinte e quatro instantes candidatos a cada tamanho de bateria
-    deste varrimento.
+    A janela comeca ao meio-dia solar com a carga inicial do YAML, para
+    conter a noite inteira e o defice da manha, ate a recolha solar
+    voltar a igualar o consumo. Painel horizontal, kc do cenario.
     """
     from src.phases import phase0_reproduce
-    from src.physics import solar
-
-    sc = phase0_reproduce._scenario_constants(scenario_params)
-    day_of_year = solar.day_of_year_from_date(sc["date"])
-    t_sunrise = solar.sunrise_time_hours(day_of_year, np.radians(sc["latitude"]))
-
     _, E, _, _, _ = phase0_reproduce._simulate_from_launch_time(
-        aircraft_params, scenario_params, t_sunrise, aircraft_name=aircraft_name
+        aircraft_params, scenario_params, MARGIN_WINDOW_START_H, aircraft_name=aircraft_name
     )
 
     reserve_j, _ = params.require_value(aircraft_params, "battery.reserve_energy_e_res", aircraft_name=aircraft_name)

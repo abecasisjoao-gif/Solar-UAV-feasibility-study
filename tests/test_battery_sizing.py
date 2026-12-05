@@ -192,3 +192,17 @@ def test_find_optimal_capacity_raises_when_nothing_is_feasible():
     ]
     with pytest.raises(ValueError):
         battery_sizing.find_optimal_capacity(infeasible_rows)
+
+
+def test_persistence_margin_covers_morning_deficit():
+    """A margem tem de apanhar o defice depois do nascer do sol, ate a recolha igualar o consumo."""
+    from src.sim import guidance_policy as g
+    from src.physics import solar
+
+    ac_p = params.load_aircraft_params(ROOT / "config" / "aircraft" / "atlantiksolar.yaml")
+    sc_p = params.load_scenario_params(ROOT / "config" / "scenario" / "excursao_base.yaml")
+    ac, sc = g._aircraft_constants(ac_p), g._scenario_constants(sc_p)
+    p_sol = g._solar_power_fn(ac, sc, solar.effective_harvest_efficiency(ac_p), 1.0)
+    ref = g._integrate(ac, sc, p_sol, lambda t, E: {"v": sc["speed_v_loiter"]}, 12.0, 24.0, 30.0)
+    margin = battery_sizing._daily_persistence_margin_j(ac_p, sc_p)
+    assert margin == pytest.approx(ref["min_energy_margin_j"], rel=0.03)

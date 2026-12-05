@@ -90,6 +90,11 @@ PHASE_NAME = "loiter"
 
 GRAVITY = 9.80665
 
+# Inicio da janela de vinte e quatro horas, hora solar local. Ao meio-dia a
+# bateria cheia e um estado plausivel em ceu limpo e a noite fica inteira
+# dentro da janela. A meia-noite so se contava meia noite de descarga.
+WINDOW_START_H = 12.0
+
 
 def _aircraft_constants(aircraft_params: dict, aircraft_name: str = "") -> dict:
     """Extrai as constantes fisicas da aeronave necessarias a Fase dois."""
@@ -188,11 +193,8 @@ def build_phase2_problem(
     prob = om.Problem(reports=False)
     prob.model.add_subsystem(TRAJECTORY_NAME, traj)
 
-    # Dia completo, vinte e quatro horas, a comecar a meia-noite, hora solar
-    # local. Ao contrario da Fase zero, v e livre: o otimizador pode escolher
-    # um voo de baixo consumo de noite, por isso nao e preciso comecar ao
-    # nascer do sol para o problema ser viavel.
-    phase.set_time_options(fix_initial=True, fix_duration=True, units="h", targets=["t"])
+    # Vinte e quatro horas a partir de WINDOW_START_H.
+    phase.set_time_options(fix_initial=True, initial_val=WINDOW_START_H, fix_duration=True, units="h", targets=["t"])
 
     # Energia real da bateria, com o teto de capacidade do LoiterODE. So serve
     # a restricao de reserva minima, ver a nota de cabecalho do modulo sobre o
@@ -288,7 +290,7 @@ def _guess_energy_trajectory(
     trapezoidal; E difere so por partir de e0 em vez de zero e por ser limitada
     por baixo, ver a nota abaixo.
     """
-    t_hours = np.linspace(0.0, 24.0, n_points)
+    t_hours = WINDOW_START_H + np.linspace(0.0, 24.0, n_points)
     psi_rad = np.radians(sc["latitude"])
 
     G = solar.clear_sky_global_horizontal(
@@ -316,7 +318,7 @@ def _guess_energy_trajectory(
     # estimativa inicial de E, nunca E_margin nem a dinamica real avaliada pelo
     # otimizador.
     E_guess = np.clip(E_guess, ac["reserve_energy_e_res"] + 1.0, None)
-    return t_hours / 24.0, E_guess, E_margin_guess
+    return (t_hours - WINDOW_START_H) / 24.0, E_guess, E_margin_guess
 
 
 def set_initial_guess(
@@ -340,7 +342,7 @@ def set_initial_guess(
 
     phase_path = f"{TRAJECTORY_NAME}.{PHASE_NAME}"
 
-    prob.set_val(f"{phase_path}.t_initial", 0.0, units="h")
+    prob.set_val(f"{phase_path}.t_initial", WINDOW_START_H, units="h")
     prob.set_val(f"{phase_path}.t_duration", 24.0, units="h")
 
     cl_level = (2.0 * ac["mass"] * GRAVITY) / (ac["air_density"] * sc["speed_v_loiter"] ** 2 * ac["wing_area"])

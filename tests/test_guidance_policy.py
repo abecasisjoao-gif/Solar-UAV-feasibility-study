@@ -115,19 +115,18 @@ def test_nominal_case_closed_loop_matches_naive(atlantik, verao):
 # ---------------------------------------------------------------------------
 
 
-def test_closed_loop_preserves_feasibility_under_forecast_error(atlantik, marco):
-    """Com o kc real muito abaixo do previsto, o plano de velocidade fixa viola a
-    reserva e a politica em laco fechado mantem-se viavel, abrandando para v_mp."""
+def test_closed_loop_gain_is_marginal_under_severe_forecast_error(atlantik, marco):
+    """Com kc real muito abaixo do previsto, ambos os planos violam a reserva;
+    o laco fechado so reduz o defice em cerca de 1 W*h."""
     closed = gp.simulate_closed_loop(
         atlantik, marco, forecast_kc=1.0, actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
     naive = gp.simulate_constant_speed(
         atlantik, marco, closed["v_loiter_m_s"], actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
-    assert not naive["feasible"]
-    assert closed["feasible"]
-    # A politica abranda parte das horas de sol, mas mantem a maioria da vigilancia.
-    assert 0.5 < closed["daytime_surveillance_speed_fraction"] < 1.0
+    assert not naive["feasible"] and not closed["feasible"]
+    gain_wh = (closed["min_energy_margin_j"] - naive["min_energy_margin_j"]) / 3600.0
+    assert 0.0 < gain_wh < 3.0
 
 
 def test_moderate_forecast_error_needs_no_closed_loop(atlantik, verao):
@@ -194,10 +193,10 @@ def test_leeuav_deficit_is_physical_not_guidance(leeuav, verao):
 
 def test_run_guidance_study_reports_honest_verdict(atlantik, marco):
     """A cadeia completa corre e classifica o caso de erro de previsao severo como
-    aquele em que o laco fechado ganha valor."""
+    defice real que o laco fechado nao fecha."""
     study = gp.run_guidance_study(
         atlantik, marco, forecast_kc=1.0, actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
-    assert study["closed_loop"]["feasible"]
+    assert not study["closed_loop"]["feasible"]
     assert not study["fixed_loiter"]["feasible"]
-    assert "ganha valor" in study["verdict"]
+    assert "nao o fecha" in study["verdict"]

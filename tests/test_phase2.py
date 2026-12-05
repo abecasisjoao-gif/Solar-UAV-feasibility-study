@@ -46,9 +46,17 @@ LOITER_VERAO_PATH = ROOT / "config" / "scenario" / "loiter_verao.yaml"
 REALISTIC_CLEARNESS_INDEX = 0.6
 
 
+def _test_aircraft():
+    """Aeronave sintetica com reserva mais baixa: com a noite inteira na janela,
+    a reserva do ficheiro partilhado deixa de ser fisicamente cumprivel."""
+    p = params.load_aircraft_params(AIRCRAFT_TEST_PATH)
+    p["battery"]["reserve_energy_e_res"]["value"] = 100000.0
+    return p
+
+
 @pytest.fixture(scope="module")
 def solved_phase2():
-    aircraft_params = params.load_aircraft_params(AIRCRAFT_TEST_PATH)
+    aircraft_params = _test_aircraft()
     scenario_params = params.load_scenario_params(SCENARIO_TEST_PATH)
 
     prob, phase = phase2_loiter_solar.build_phase2_problem(
@@ -128,7 +136,7 @@ def test_phase2_clearness_index_override_reduces_final_energy():
     resultados sem re-otimizar, so avaliando o modelo, run_model, no
     mesmo ponto de partida.
     """
-    aircraft_params = params.load_aircraft_params(AIRCRAFT_TEST_PATH)
+    aircraft_params = _test_aircraft()
     scenario_params = params.load_scenario_params(SCENARIO_TEST_PATH)
 
     prob_clear, phase_clear = phase2_loiter_solar.build_phase2_problem(
@@ -214,3 +222,16 @@ def test_phase2_converges_in_summer_condition_real_aircraft(clearness_index):
     h = prob.get_val("traj.loiter.parameters:h", units="m").flatten()
     altitude_h_loiter, _ = params.require_value(scenario_params, "loiter.altitude_h_loiter")
     assert h == pytest.approx(altitude_h_loiter)
+
+
+def test_window_covers_whole_night():
+    """A janela comeca ao meio-dia solar, para a noite ficar inteira dentro dela."""
+    ac = params.load_aircraft_params(ROOT / "config" / "aircraft" / "atlantiksolar.yaml")
+    sc = params.load_scenario_params(ROOT / "config" / "scenario" / "loiter_verao.yaml")
+    prob, phase = phase2_loiter_solar.build_phase2_problem(ac, sc, num_segments=10)
+    prob.setup()
+    phase2_loiter_solar.set_initial_guess(prob, phase, ac, sc)
+    prob.run_model()
+    t = prob.get_val("traj.loiter.timeseries.time", units="h")
+    assert float(t.min()) == pytest.approx(12.0)
+    assert float(t.max()) == pytest.approx(36.0)

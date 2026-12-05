@@ -73,6 +73,8 @@ from src.io import params
 from src.physics import solar
 
 GRAVITY = 9.80665
+# Inicio da janela, hora solar local: a noite inteira fica dentro da janela.
+WINDOW_START_H = 12.0
 JOULES_PER_WATT_HOUR = 3600.0
 
 
@@ -398,7 +400,7 @@ def simulate_closed_loop(
     forecast_kc e o indice de ceu limpo que o controlador usa na previsao;
     actual_kc e o que a realidade impoe. Se ambos None, usam o kc do
     cenario, o caso nominal, previsao igual a realidade. A janela comeca
-    ao nascer do sol, coerente com a Fase zero e o battery_sizing.
+    ao meio-dia solar, coerente com o battery_sizing.
     """
     ac = _aircraft_constants(aircraft_params, aircraft_name=aircraft_name)
     sc = _scenario_constants(scenario_params)
@@ -408,16 +410,13 @@ def simulate_closed_loop(
     fc_kc = scenario_kc if forecast_kc is None else float(forecast_kc)
     ac_kc = scenario_kc if actual_kc is None else float(actual_kc)
 
-    day_of_year = solar.day_of_year_from_date(sc["date"])
-    t_sunrise = solar.sunrise_time_hours(day_of_year, np.radians(sc["latitude"]))
-
     p_solar_forecast = _solar_power_fn(ac, sc, harvest, fc_kc)
     p_solar_actual = _solar_power_fn(ac, sc, harvest, ac_kc)
 
     v_mp = min_power_airspeed(ac)
 
     # E_req numa grelha horaria fina, calculada uma vez sobre a previsao.
-    t_grid = np.linspace(t_sunrise, t_sunrise + duration_h, int(duration_h * 12) + 1)
+    t_grid = np.linspace(WINDOW_START_H, WINDOW_START_H + duration_h, int(duration_h * 12) + 1)
     e_req_grid = required_energy_trajectory(ac, sc, p_solar_forecast, t_grid, v_mp)
     e_req_fn = lambda t_h: float(np.interp(t_h, t_grid, e_req_grid))
 
@@ -431,7 +430,7 @@ def simulate_closed_loop(
     def speed_fn(t_h, E):
         return guidance.step(t_h, E, e_req_fn(t_h))
 
-    result = _integrate(ac, sc, p_solar_actual, speed_fn, t_sunrise, duration_h, dt_s)
+    result = _integrate(ac, sc, p_solar_actual, speed_fn, WINDOW_START_H, duration_h, dt_s)
     result["e_req_j"] = np.array([e_req_fn(t) for t in result["t_h"]])
     result["v_mp_m_s"] = v_mp
     result["v_loiter_m_s"] = guidance.v_loiter
@@ -463,8 +462,6 @@ def simulate_constant_speed(
     scenario_kc = sc["clearness_index_kc"]
     ac_kc = scenario_kc if actual_kc is None else float(actual_kc)
 
-    day_of_year = solar.day_of_year_from_date(sc["date"])
-    t_sunrise = solar.sunrise_time_hours(day_of_year, np.radians(sc["latitude"]))
     p_solar_actual = _solar_power_fn(ac, sc, harvest, ac_kc)
 
     v_clip = float(np.clip(v_const, ac["v_min"], ac["v_max"]))
@@ -472,7 +469,7 @@ def simulate_constant_speed(
     def speed_fn(t_h, E):
         return {"v": v_clip, "mode": "constante", "allow_discretionary_excursions": True}
 
-    result = _integrate(ac, sc, p_solar_actual, speed_fn, t_sunrise, duration_h, dt_s)
+    result = _integrate(ac, sc, p_solar_actual, speed_fn, WINDOW_START_H, duration_h, dt_s)
     result["v_const_m_s"] = v_clip
     result["actual_kc"] = ac_kc
     result["policy"] = label
