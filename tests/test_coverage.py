@@ -23,9 +23,7 @@ RISK_ICNF_PATH = ROOT / "config" / "risco" / "portugal_icnf_areaardida.yaml"
 RISCO_PONTOS_CSV = ROOT / "data" / "risco_pontos.csv"
 
 
-# ---------------------------------------------------------------------------
 # Geodesia e campo de risco.
-# ---------------------------------------------------------------------------
 
 
 def test_haversine_one_degree_latitude():
@@ -120,9 +118,7 @@ def test_validate_risk_config_rejects_missing_block():
         coverage._validate_risk_config(cfg, "teste")
 
 
-# ---------------------------------------------------------------------------
 # Cobertura gulosa de discos.
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -186,9 +182,7 @@ def test_larger_radius_never_needs_more_zones(synthetic_grid):
     assert large["num_zones_m"] <= small["num_zones_m"]
 
 
-# ---------------------------------------------------------------------------
 # Sintese do numero de drones.
-# ---------------------------------------------------------------------------
 
 
 def test_fleet_size_is_zones_times_drones_per_zone():
@@ -234,9 +228,7 @@ def test_fleet_station_never_below_operational_baseline():
     assert fleet["drones_per_zone_on_station"] == 2
 
 
-# ---------------------------------------------------------------------------
 # Inversao do T(r) do Bloco D, com integracao de trajetorias.
-# ---------------------------------------------------------------------------
 
 
 def test_radius_from_response_budget_meets_target():
@@ -256,9 +248,7 @@ def test_radius_from_response_budget_meets_target():
     assert all(b > a for a, b in zip(t_curve, t_curve[1:]))
 
 
-# ---------------------------------------------------------------------------
 # Denominador da fracao coberta: toda a procura, nao so a acima do limiar.
-# ---------------------------------------------------------------------------
 
 
 def test_covered_fraction_counts_demand_below_threshold(synthetic_grid):

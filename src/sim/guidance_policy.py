@@ -78,9 +78,7 @@ WINDOW_START_H = 12.0
 JOULES_PER_WATT_HOUR = 3600.0
 
 
-# ---------------------------------------------------------------------------
 # Constantes fisicas, extraidas dos YAML pelo mesmo padrao das outras ferramentas.
-# ---------------------------------------------------------------------------
 
 
 def _aircraft_constants(aircraft_params: dict, aircraft_name: str = "") -> dict:
@@ -121,9 +119,7 @@ def _scenario_constants(scenario_params: dict) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 # Fisica pura de loiter, mesma do LoiterODE mas em Python puro.
-# ---------------------------------------------------------------------------
 
 
 def _level_flight_power_w(ac: dict, v: float) -> tuple[float, bool]:
@@ -196,9 +192,7 @@ def min_power_airspeed(ac: dict) -> float:
     return float(res.x)
 
 
-# ---------------------------------------------------------------------------
 # Trajetoria de energia requerida e lei de controlo.
-# ---------------------------------------------------------------------------
 
 
 def required_energy_trajectory(
@@ -284,9 +278,7 @@ class EnergyAwareGuidance:
         }
 
 
-# ---------------------------------------------------------------------------
 # Integracao para a frente, laco fechado e referencias.
-# ---------------------------------------------------------------------------
 
 
 def _integrate(
@@ -595,9 +587,7 @@ def run_guidance_study(
     }
 
 
-# ---------------------------------------------------------------------------
 # Saidas.
-# ---------------------------------------------------------------------------
 
 _SERIES_FIELDS = ["t_h", "E_j", "e_req_j", "v_m_s", "p_solar_w", "p_out_w", "p_net_w", "mode", "allow_discretionary"]
 

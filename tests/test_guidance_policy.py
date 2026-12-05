@@ -48,9 +48,7 @@ def marco():
     return params.load_scenario_params(EQUINOCIO_MARCO)
 
 
-# ---------------------------------------------------------------------------
 # Fisica de apoio.
-# ---------------------------------------------------------------------------
 
 
 def test_min_power_airspeed_within_envelope_and_cheapest(atlantik):
@@ -88,9 +86,7 @@ def test_required_energy_trajectory_floor_and_endpoint(atlantik, verao):
     assert int(np.argmax(e_req)) < len(e_req) - 1
 
 
-# ---------------------------------------------------------------------------
 # Nulo honesto no caso nominal.
-# ---------------------------------------------------------------------------
 
 
 def test_nominal_case_closed_loop_matches_naive(atlantik, verao):
@@ -110,9 +106,7 @@ def test_nominal_case_closed_loop_matches_naive(atlantik, verao):
     assert closed["daytime_surveillance_speed_fraction"] == pytest.approx(1.0)
 
 
-# ---------------------------------------------------------------------------
 # Valor da politica sob erro de previsao.
-# ---------------------------------------------------------------------------
 
 
 def test_closed_loop_gain_is_marginal_under_severe_forecast_error(atlantik, marco):
@@ -142,9 +136,7 @@ def test_moderate_forecast_error_needs_no_closed_loop(atlantik, verao):
     assert closed["daytime_surveillance_speed_fraction"] == pytest.approx(1.0)
 
 
-# ---------------------------------------------------------------------------
 # Garantias estruturais da lei.
-# ---------------------------------------------------------------------------
 
 
 def test_policy_never_exceeds_loiter_speed(atlantik, marco):
@@ -174,9 +166,7 @@ def test_discretionary_excursions_inhibited_only_under_stress(atlantik, verao, m
     assert stressed["discretionary_allowed_fraction"] < 1.0
 
 
-# ---------------------------------------------------------------------------
 # Defice fisico real.
-# ---------------------------------------------------------------------------
 
 
 def test_leeuav_deficit_is_physical_not_guidance(leeuav, verao):

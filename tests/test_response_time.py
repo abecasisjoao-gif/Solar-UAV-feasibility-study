@@ -32,9 +32,7 @@ AIRCRAFT_TEST_PATH = ROOT / "tests" / "fixtures" / "aircraft_test.yaml"
 SCENARIO_TEST_PATH = ROOT / "tests" / "fixtures" / "scenario_test.yaml"
 
 
-# ---------------------------------------------------------------------------
 # Campos novos do cenario.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("scenario_path", [EXCURSAO_BASE_PATH, LOITER_VERAO_PATH, SCENARIO_TEST_PATH])
@@ -53,9 +51,7 @@ def test_response_scenario_fields_present(scenario_path):
     assert 0.0 < fraction <= 1.0
 
 
-# ---------------------------------------------------------------------------
 # Geometria do transito, sem custo de simulacao solar.
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
@@ -128,9 +124,7 @@ def test_dash_profile_at_loiter_speed_is_level_flight_at_loiter_speed(fx_test_ai
     assert t_transit == pytest.approx(r / sc["speed_v_loiter"], rel=0.15)
 
 
-# ---------------------------------------------------------------------------
 # O compromisso do Bloco D, com a margem de persistencia diaria real.
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")

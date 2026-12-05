@@ -55,9 +55,7 @@ def sizing_rows(aircraft_params):
     )
 
 
-# ---------------------------------------------------------------------------
 # Campo novo do YAML, massa maxima de descolagem.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("aircraft_path", [ATLANTIKSOLAR_PATH, LEEUAV_PATH])
@@ -75,9 +73,7 @@ def test_max_takeoff_mass_field_present_and_above_design_mass(aircraft_path):
     assert max_takeoff_mass < total_mass + 5.0
 
 
-# ---------------------------------------------------------------------------
 # Condicao de lift off, isolada da restricao de massa.
-# ---------------------------------------------------------------------------
 
 
 def test_liftoff_speed_grows_with_mass():
@@ -116,9 +112,7 @@ def test_liftoff_condition_rejects_mass_whose_stall_speed_exceeds_v_max(aircraft
     assert pesado["liftoff_speed_v_lof_m_s"] > pesado["v_max_m_s"]
 
 
-# ---------------------------------------------------------------------------
 # Restricao estrutural no varrimento e no otimo.
-# ---------------------------------------------------------------------------
 
 
 def test_sweep_never_marks_a_size_over_max_takeoff_mass_as_feasible(sizing_rows):

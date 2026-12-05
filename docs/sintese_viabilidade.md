@@ -2,7 +2,7 @@
 
 Resumo. O texto completo, com a sensibilidade e o que não é considerado, está em `relatorio/relatorio.pdf` (inglês: `relatorio/report.pdf`).
 
-Alvo de resposta de 20 min, **sem vento, céu limpo**, 15 de agosto, Serra da Estrela, área ardida ICNF 2011-2024.
+Alvo de resposta de 20 min, sem vento, céu limpo, 15 de agosto, Serra da Estrela, área ardida ICNF 2011-2024.
 
 | Grandeza | AtlantikSolar | LEEUAV |
 |---|---|---|
