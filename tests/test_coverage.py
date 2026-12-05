@@ -162,7 +162,8 @@ def _cover_cfg(**overrides):
 def test_greedy_cover_reaches_target_and_places_centres_in_risk(synthetic_grid):
     """A cobertura gulosa atinge a fracao alvo de risco e coloca todos os
     centros de zona em celulas com risco acima do limiar."""
-    cfg = _cover_cfg()
+    # alvo atingivel: a procura inclui as celulas abaixo do limiar
+    cfg = _cover_cfg(covered_risk_target=0.6)
     result = coverage.greedy_weighted_cover(synthetic_grid, radius_m=25000.0, coverage_cfg=cfg)
 
     assert result["reached_target"]
@@ -253,3 +254,41 @@ def test_radius_from_response_budget_meets_target():
     assert result["response_time_at_r_s"] == pytest.approx(18.0 * 60.0, rel=0.05)
     t_curve = [p["response_time_s"] for p in result["curve"]]
     assert all(b > a for a, b in zip(t_curve, t_curve[1:]))
+
+
+# ---------------------------------------------------------------------------
+# Denominador da fracao coberta: toda a procura, nao so a acima do limiar.
+# ---------------------------------------------------------------------------
+
+
+def test_covered_fraction_counts_demand_below_threshold(synthetic_grid):
+    result = coverage.greedy_weighted_cover(synthetic_grid, 25000.0, _cover_cfg())
+    g = synthetic_grid
+    covered = np.zeros(g["risk"].shape, dtype=bool)
+    for c in result["centres"]:
+        covered |= coverage._haversine_km(g["lat"], g["lon"], c["lat"], c["lon"]) <= 25.0
+    weight = g["risk"] * g["cell_area_km2"]
+    assert result["covered_risk_fraction"] == pytest.approx(weight[covered].sum() / weight.sum())
+
+
+def test_pointfile_demand_is_raw_weight(tmp_path):
+    csv_path = tmp_path / "pontos.csv"
+    csv_path.write_text("lat,lon,weight\n40.0,-8.0,90.0\n38.0,-8.0,10.0\n", encoding="utf-8")
+    cfg = coverage.load_risk_config(RISK_PATH)
+    cfg["risk_field"] = {"type": "pointfile", "pointfile_path": str(csv_path)}
+    grid = coverage.build_risk_grid(cfg, risk_config_path=RISK_PATH)
+    result = coverage.greedy_weighted_cover(grid, 20000.0, _cover_cfg(covered_risk_target=0.85))
+    assert result["num_zones_m"] == 1
+    assert result["covered_risk_fraction"] == pytest.approx(0.9)
+
+
+def test_unreachable_demand_not_reached(synthetic_grid):
+    grid = dict(synthetic_grid)
+    grid["demand"] = {
+        "lat": np.array([40.0, 45.0]),
+        "lon": np.array([-8.0, -8.0]),
+        "weight": np.array([1.0, 1.0]),
+    }
+    result = coverage.greedy_weighted_cover(grid, 20000.0, _cover_cfg())
+    assert not result["reached_target"]
+    assert result["covered_risk_fraction"] == pytest.approx(0.5)

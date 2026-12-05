@@ -143,6 +143,10 @@ def build_risk_grid(cfg: dict, risk_config_path: str | Path | None = None) -> di
     else:
         risk = _pointfile_risk(field, lat_grid, lon_grid, risk_config_path)
 
+    demand = None
+    if field["type"] == "pointfile":
+        demand = _pointfile_demand(field, risk_config_path)
+
     risk_max = float(np.max(risk))
     if risk_max <= 0.0:
         raise params.ParameterError("Campo de risco todo nulo, nao ha nada para cobrir")
@@ -152,13 +156,30 @@ def build_risk_grid(cfg: dict, risk_config_path: str | Path | None = None) -> di
     dlon_km = step * KM_PER_DEG_LAT * np.cos(np.radians(lat_grid))
     cell_area_km2 = dlat_km * dlon_km
 
-    return {
+    grid = {
         "lat": lat_grid,
         "lon": lon_grid,
         "risk": risk,
         "cell_area_km2": cell_area_km2,
         "lats": lats,
         "lons": lons,
+    }
+    if demand is not None:
+        grid["demand"] = demand
+    return grid
+
+
+def _pointfile_demand(field: dict, risk_config_path) -> dict:
+    """Pontos brutos do CSV, sem alisamento: a procura que a cobertura conta."""
+    raw_path = Path(field["pointfile_path"])
+    if not raw_path.is_absolute() and risk_config_path is not None:
+        raw_path = Path(__file__).resolve().parent.parent.parent / raw_path
+    with raw_path.open("r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    return {
+        "lat": np.array([float(r["lat"]) for r in rows]),
+        "lon": np.array([float(r["lon"]) for r in rows]),
+        "weight": np.array([float(r.get("weight", 1.0)) for r in rows]),
     }
 
 
@@ -234,35 +255,30 @@ def radius_from_response_budget(
 
 
 def greedy_weighted_cover(grid: dict, radius_m: float, coverage_cfg: dict) -> dict:
-    """Cobertura gulosa de discos de raio radius_m, ponderada por risco vezes area de celula.
+    """Cobertura gulosa de discos de raio radius_m.
 
-    O conjunto de procura sao as celulas com risco normalizado acima de
-    risk_threshold. Os centros de zona candidatos sao uma grelha mais
-    grossa, candidate_grid_step_deg, restrita as celulas cujo risco, por
-    vizinho mais proximo, tambem esta acima do limiar: nao se colocam
-    estacoes no mar nem em zonas de risco baixo. Em cada passo coloca-se
-    o candidato que cobre mais risco por cobrir; para quando a fracao de
-    risco coberto atinge covered_risk_target ou nenhum candidato
-    acrescenta cobertura.
+    O denominador da fracao coberta e toda a procura. Se a grelha traz
+    "demand" (pointfile), sao os pontos brutos do CSV, em hectares
+    ardidos, e as estacoes candidatas ficam a menos de
+    station_max_distance_km de um ponto. Senao sao todas as celulas da
+    grelha, risco vezes area, e risk_threshold so restringe onde se
+    podem colocar estacoes. Para quando atinge covered_risk_target ou
+    nenhum candidato acrescenta cobertura.
     """
     threshold = float(coverage_cfg["risk_threshold"])
     covered_target = float(coverage_cfg["covered_risk_target"])
     step_c = float(coverage_cfg["candidate_grid_step_deg"])
     radius_km = float(radius_m) / 1000.0
 
-    lat_grid = grid["lat"]
-    lon_grid = grid["lon"]
     risk = grid["risk"]
-    area = grid["cell_area_km2"]
-
-    demand_mask = risk >= threshold
-    if not np.any(demand_mask):
-        raise params.ParameterError(
-            f"Nenhuma celula com risco acima do limiar {threshold}. Baixar coverage.risk_threshold."
-        )
-    d_lat = lat_grid[demand_mask]
-    d_lon = lon_grid[demand_mask]
-    d_weight = (risk * area)[demand_mask]
+    demand = grid.get("demand")
+    if demand is not None:
+        d_lat, d_lon, d_weight = demand["lat"], demand["lon"], demand["weight"]
+        max_station_km = float(coverage_cfg.get("station_max_distance_km", 10.0))
+    else:
+        d_lat = grid["lat"].ravel()
+        d_lon = grid["lon"].ravel()
+        d_weight = (risk * grid["cell_area_km2"]).ravel()
     total_weight = float(d_weight.sum())
 
     lats = grid["lats"]
@@ -274,8 +290,14 @@ def greedy_weighted_cover(grid: dict, radius_m: float, coverage_cfg: dict) -> di
         i = int(np.clip(np.round((clat - lats[0]) / (lats[1] - lats[0])), 0, len(lats) - 1))
         for clon in clons:
             j = int(np.clip(np.round((clon - lons[0]) / (lons[1] - lons[0])), 0, len(lons) - 1))
-            if risk[i, j] >= threshold:
+            if demand is not None:
+                allowed = bool(np.min(_haversine_km(d_lat, d_lon, clat, clon)) <= max_station_km)
+            else:
+                allowed = bool(risk[i, j] >= threshold)
+            if allowed:
                 candidates.append((float(clat), float(clon)))
+    if not candidates:
+        raise params.ParameterError("Nenhum local de estacao admissivel para este campo de risco")
 
     covered = np.zeros(d_weight.shape, dtype=bool)
     centres = []

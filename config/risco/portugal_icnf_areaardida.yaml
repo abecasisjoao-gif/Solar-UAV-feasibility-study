@@ -54,6 +54,8 @@ coverage:
   target_response_time_min: 20.0
   risk_threshold: 0.35
   covered_risk_target: 0.95
+  # So para campos pointfile: distancia maxima de uma estacao a um ponto ardido.
+  station_max_distance_km: 10.0
   candidate_grid_step_deg: 0.15
   drones_per_zone_on_station: 1
   drones_per_zone_reserve: 1
