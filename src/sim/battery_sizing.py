@@ -7,8 +7,8 @@ reutilizando o modelo de energia ja existente no motor, tres grandezas:
 - a energia de uma excursao, por integracao para a frente com o perfil
   de controlo simples por omissao, ver src/sim/excursion_forward.py;
 - a margem de persistencia no loiter diario, o minimo da energia da
-  bateria ao longo de vinte e quatro horas de loiter solar, a partir da
-  descolagem ao amanhecer, menos a reserva minima, reutilizando a
+  bateria ao longo de vinte e quatro horas de loiter solar, a partir do
+  meio-dia solar com a bateria cheia, menos a reserva minima, reutilizando a
   simulacao de balanco de energia da Fase zero,
   src/phases/phase0_reproduce.py;
 - a capacidade de excursoes noturnas, quantas excursoes a margem de

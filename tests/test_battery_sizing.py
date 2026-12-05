@@ -4,7 +4,7 @@ Verifica as duas restricoes de viabilidade acrescentadas ao varrimento, a
 massa maxima de descolagem, a que verdadeiramente morde, e a condicao de
 lift off, aerodinamica, verificacao secundaria, ver a nota de cabecalho de
 src/sim/battery_sizing.py: sem elas o varrimento encontrava um otimo de
-cerca de 4700 W*h, uma bateria de 18.7 kg num aviao de 6.93 kg,
+cerca de 3960 W*h, uma bateria de 15.8 kg num aviao de 6.93 kg,
 fisicamente impossivel.
 
 Usa o AtlantikSolar real com o cenario loiter_verao, solsticio de verao, o
@@ -35,7 +35,7 @@ ATLANTIKSOLAR_PATH = ROOT / "config" / "aircraft" / "atlantiksolar.yaml"
 LEEUAV_PATH = ROOT / "config" / "aircraft" / "leeuav.yaml"
 LOITER_VERAO_PATH = ROOT / "config" / "scenario" / "loiter_verao.yaml"
 
-OLD_IMPOSSIBLE_OPTIMUM_WH = 4700.0
+OLD_IMPOSSIBLE_OPTIMUM_WH = 3960.0
 
 
 @pytest.fixture(scope="module")
@@ -152,7 +152,7 @@ def test_find_optimal_capacity_never_exceeds_max_takeoff_mass(sizing_rows):
 
 def test_optimal_capacity_is_near_real_battery_not_the_old_impossible_optimum(sizing_rows):
     """Criterio de saida da correcao: o otimo constrangido cai perto da bateria
-    real, 720 W*h, e fica muito longe do otimo de 4700 W*h que a varredura
+    real, 720 W*h, e fica muito longe do otimo de cerca de 3960 W*h que a varredura
     sem restricao de massa encontrava, uma bateria fisicamente impossivel
     para este airframe."""
     optimal = battery_sizing.find_optimal_capacity(sizing_rows)

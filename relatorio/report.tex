@@ -205,7 +205,7 @@ with $\beta$ the tilt angle. For zero bank the normal reduces exactly to the ver
 
 \section{Battery}
 
-The battery energy $E$ obeys $\dot E = P_{\text{sol}} - P_{\text{flight}} - P_{\text{sys}}$, with $P_{\text{flight}}=Dv/\eta_p$ in level flight and $P_{\text{sys}}$ the constant avionics and payload load. Discharge is never limited, while charging tapers off smoothly as $E$ approaches the capacity, through a charge acceptance factor between one and zero, a cubic smoothstep with a continuous derivative so that it does not break the derivatives the optimizer uses. This limit is essential. Without it the battery would charge above full at midday and bank all the solar surplus, which is physically impossible, and the simulated Phase zero endurance would be about 14.5~h instead of about 11.7~h at the March equinox.
+The battery energy $E$ obeys $\dot E = P_{\text{sol}} - P_{\text{flight}} - P_{\text{sys}}$, with $P_{\text{flight}}=Dv/\eta_p$ in level flight and $P_{\text{sys}}$ the constant avionics and payload load. Discharge is never limited, while charging tapers off smoothly as $E$ approaches the capacity, through a charge acceptance factor between one and zero, a cubic smoothstep with a continuous derivative so that it does not break the derivatives the optimizer uses. This limit is essential. Without it the battery would charge above full at midday and bank all the solar surplus, which is physically impossible, and the simulated Phase zero endurance would be about 14.3~h instead of about 10.9~h at the March equinox.
 
 \paragraph{Mass-energy coupling.} A larger battery energy means a heavier battery. Without this coupling, a bigger battery would be free energy and no sizing optimum would exist:
 \begin{equation}
@@ -295,7 +295,7 @@ Phase two optimizes a twenty-four-hour loiter, from solar noon with a full batte
 
 \paragraph{AtlantikSolar.} It stays above the reserve over the window: the minimum battery energy is 349~W\,h in clear sky and 334~W\,h with $k_c=0.6$, against a reserve of 144~W\,h. Saturation wastes about 1120 and 370~W\,h respectively. The optimized speed sits on the lower bound, 7.4~m/s, which is the stall speed; no stall margin is kept. At the 9~m/s scenario speed the forward-integrated minima fall to 269 and 238~W\,h. Forward integration at 7.4~m/s gives 351 and 328~W\,h, close to the collocation values, but the collocation solution overshoots the 720~W\,h capacity by about 3\,\% at the end of the window, where saturation is sharp. Only one window is simulated; multi-day persistence is not.
 
-\paragraph{LEEUAV.} The minimum reserve constraint is physically infeasible for a twenty-four-hour loiter, by a wide margin: the battery of about 93~W\,h is too small to sustain night flight, and Phase zero already showed an endurance of 7.5 to 10 hours. This is a real deficit and no reformulation fixes it. The convergence tests therefore use the AtlantikSolar, the platform on which the question has a feasible answer.
+\paragraph{LEEUAV.} The minimum reserve constraint is physically infeasible for a twenty-four-hour loiter, by a wide margin: the battery of about 93~W\,h is too small to sustain night flight, and Phase zero already showed an endurance of only about 10.9~h from a dawn takeoff. This is a real deficit and no reformulation fixes it. The convergence tests therefore use the AtlantikSolar, the platform on which the question has a feasible answer.
 
 \begin{figure}[ht]
 \centering
@@ -441,10 +441,10 @@ Flying faster shortens $T$ but spends more energy per excursion, which reduces h
 On a solar aircraft the propulsion margin is small: for the AtlantikSolar, \code{power\_max} is 150~W against 45~W of cruise, and level flight is only sustainable up to about 16.5~m/s. Above that the dash power saturates. For $r=10$~km:
 \begin{itemize}
   \item at loiter speed, with no dash, $T=19.0$~min, with 83~kJ per excursion and 3 night excursions for a margin of 280~kJ;
-  \item at the nominal dash (0.9 of $v_{\max}$ requested, 16.2~m/s effective because of power saturation), $T=10.6$~min, at a cost of 133~kJ per excursion (60\,\% more) and only 2 night excursions;
+  \item at the nominal dash (0.9 of $v_{\max}$ requested, 16.2~m/s reached on arrival because of power saturation), $T=10.6$~min, at a cost of 133~kJ per excursion (60\,\% more) and only 2 night excursions;
   \item $T$ grows roughly linearly with $r$, from about 2.6~min at 2~km to 15.7~min at 15~km, at the nominal dash.
 \end{itemize}
-The AtlantikSolar nearly halves the response time by dashing, and pays for it in energy. It cannot go beyond 16.2~m/s however hard we ask. For $r=10$~km the LEEUAV responds in 10.1~min. The excursion energy is the whole propulsive energy of the sortie, although the persistence margin already includes loiter consumption over the same period; the night capacity is therefore conservative in this respect.
+The AtlantikSolar nearly halves the response time by dashing, and pays for it in energy. It cannot go beyond about 16.5~m/s however hard we ask, and over 10~km it is still accelerating when it arrives, at 16.2~m/s. For $r=10$~km the LEEUAV responds in 10.1~min. The excursion energy is the whole propulsive energy of the sortie, although the persistence margin already includes loiter consumption over the same period; the night capacity is therefore conservative in this respect.
 
 \begin{figure}[ht]
 \centering
@@ -659,13 +659,16 @@ python -m src.run --aircraft leeuav --scenario validacao_parada --phase 0
 python -m src.run --aircraft atlantiksolar --scenario excursao_base --phase 1
 python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 2
 python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 3
-python -m src.sim.excursion_forward --aircraft atlantiksolar --scenario excursao_base
-python -m src.sim.battery_sizing --aircraft atlantiksolar --scenario loiter_verao
+python -m src.sim.excursion_forward --aircraft atlantiksolar --scenario excursao_base --reproduce-phase1
+python -m src.sim.battery_sizing --aircraft atlantiksolar --scenario loiter_verao \
+       --num-points 40 --min-factor 0.15 --max-factor 1.5
 python -m src.sim.response_time --aircraft atlantiksolar --scenario excursao_base
 python data/build_risco_pontos.py
 python -m src.sim.coverage --aircraft atlantiksolar --scenario excursao_base \
        --risk portugal_icnf_areaardida
 python -m src.sim.guidance_policy --aircraft atlantiksolar --scenario loiter_verao
+python -m src.sim.guidance_policy --aircraft atlantiksolar --scenario equinocio_marco \
+       --forecast-kc 1.0 --actual-kc 0.21
 python -m src.sim.sensitivity
 \end{verbatim}
 
@@ -689,6 +692,7 @@ uav-trajectory/
                  response time, coverage, guidance
     run.py       entry point
   tests/         automated tests and synthetic fixtures
+  relatorio/     this report, the Portuguese one and their figures
   docs/          excursion formulation and feasibility synthesis
 \end{verbatim}
 

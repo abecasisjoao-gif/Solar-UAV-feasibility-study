@@ -217,7 +217,7 @@ com $\beta$ o ângulo de inclinação. Para pranchamento nulo a normal reduz-se 
 
 \section{Bateria}
 
-A energia da bateria $E$ obedece a $\dot E = P_{\text{sol}} - P_{\text{voo}} - P_{\text{sis}}$, com $P_{\text{voo}}=Dv/\eta_p$ em voo nivelado e $P_{\text{sis}}$ a carga constante de aviónica e \emph{payload}. A descarga nunca é limitada, mas a carga é travada de forma suave à medida que $E$ se aproxima da capacidade, por um fator de aceitação de carga entre um e zero, um \emph{smoothstep} cúbico contínuo e de derivada contínua, para não partir as derivadas usadas pelo otimizador. Sem este limite a bateria carregaria acima da carga cheia ao meio-dia e bancaria todo o excedente solar, o que é fisicamente impossível, e a autonomia simulada da Fase zero seria de cerca de 14,5~h em vez de cerca de 11,7~h no equinócio de março.
+A energia da bateria $E$ obedece a $\dot E = P_{\text{sol}} - P_{\text{voo}} - P_{\text{sis}}$, com $P_{\text{voo}}=Dv/\eta_p$ em voo nivelado e $P_{\text{sis}}$ a carga constante de aviónica e \emph{payload}. A descarga nunca é limitada, mas a carga é travada de forma suave à medida que $E$ se aproxima da capacidade, por um fator de aceitação de carga entre um e zero, um \emph{smoothstep} cúbico contínuo e de derivada contínua, para não partir as derivadas usadas pelo otimizador. Sem este limite a bateria carregaria acima da carga cheia ao meio-dia e bancaria todo o excedente solar, o que é fisicamente impossível, e a autonomia simulada da Fase zero seria de cerca de 14{,}3~h em vez de cerca de 10{,}9~h no equinócio de março.
 
 \paragraph{Acoplamento massa-energia.} Aumentar a energia da bateria aumenta a sua massa. Sem este acoplamento, aumentar a bateria seria energia de graça e não existiria ótimo de dimensionamento:
 \begin{equation}
@@ -307,7 +307,7 @@ A Fase dois otimiza um loiter de vinte e quatro horas, a partir do meio-dia sola
 
 \paragraph{AtlantikSolar.} Fica acima da reserva ao longo da janela: a energia mínima da bateria é de 349~W\,h em céu limpo e 334~W\,h com $k_c=0{,}6$, contra uma reserva de 144~W\,h. A saturação desperdiça cerca de 1120 e 370~W\,h, respetivamente. A velocidade otimizada fica no limite inferior, 7,4~m/s, que é a velocidade de perda; não se guarda margem de perda. À velocidade de cenário, 9~m/s, os mínimos por integração para a frente descem a 269 e 238~W\,h. A integração para a frente a 7,4~m/s dá 351 e 328~W\,h, próximos dos valores de colocação, mas a solução de colocação ultrapassa a capacidade de 720~W\,h em cerca de 3\,\% no fim da janela, onde a saturação é abrupta. Simula-se uma única janela; a persistência de vários dias não é simulada.
 
-\paragraph{LEEUAV.} A restrição de reserva mínima é fisicamente inviável para um loiter de vinte e quatro horas, por uma margem larga: a bateria de cerca de 93~W\,h é pequena de mais para sustentar voo noturno, e a Fase zero já mostrava uma autonomia de 7,5 a 10 horas. É um défice real e nenhuma reformulação o resolve. Por isso os testes de convergência usam o AtlantikSolar, a plataforma em que a pergunta tem resposta viável.
+\paragraph{LEEUAV.} A restrição de reserva mínima é fisicamente inviável para um loiter de vinte e quatro horas, por uma margem larga: a bateria de cerca de 93~W\,h é pequena de mais para sustentar voo noturno, e a Fase zero já mostrava uma autonomia de apenas cerca de 10{,}9~h a partir de uma descolagem ao amanhecer. É um défice real e nenhuma reformulação o resolve. Por isso os testes de convergência usam o AtlantikSolar, a plataforma em que a pergunta tem resposta viável.
 
 \begin{figure}[ht]
 \centering
@@ -453,10 +453,10 @@ Voar mais depressa encurta $T$ mas gasta mais energia por excursão, o que reduz
 Numa aeronave solar a margem de propulsão é pequena: para o AtlantikSolar, \code{power\_max} é de 150~W contra 45~W de cruzeiro, e o voo nivelado só é sustentável até cerca de 16,5~m/s. Acima disso a potência de \emph{dash} satura. Para $r=10$~km:
 \begin{itemize}
   \item à velocidade de loiter, sem \emph{dash}, $T=19{,}0$~min, com 83~kJ por excursão e 3 excursões noturnas para uma margem de 280~kJ;
-  \item ao \emph{dash} nominal (0,9 de $v_{\max}$ pedidos, 16,2~m/s efetivos por saturação de potência), $T=10{,}6$~min, a troco de 133~kJ por excursão (mais 60\,\%) e de apenas 2 excursões noturnas;
+  \item ao \emph{dash} nominal (0,9 de $v_{\max}$ pedidos, 16,2~m/s atingidos à chegada por saturação de potência), $T=10{,}6$~min, a troco de 133~kJ por excursão (mais 60\,\%) e de apenas 2 excursões noturnas;
   \item $T$ cresce de forma aproximadamente linear com $r$, de cerca de 2,6~min a 2~km a 15,7~min a 15~km, ao \emph{dash} nominal.
 \end{itemize}
-O AtlantikSolar corta o tempo de resposta quase para metade a fazer \emph{dash}, mas paga-o em energia, e não vai além de 16,2~m/s por muito que se peça. Para $r=10$~km o LEEUAV responde em 10,1~min. A energia de excursão é toda a energia propulsiva da saída, embora a margem de persistência já inclua o consumo de loiter no mesmo período; neste aspeto a capacidade noturna é conservadora.
+O AtlantikSolar corta o tempo de resposta quase para metade a fazer \emph{dash}, mas paga-o em energia, e não vai além de cerca de 16,5~m/s por muito que se peça; em 10~km ainda está a acelerar quando chega, a 16,2~m/s. Para $r=10$~km o LEEUAV responde em 10,1~min. A energia de excursão é toda a energia propulsiva da saída, embora a margem de persistência já inclua o consumo de loiter no mesmo período; neste aspeto a capacidade noturna é conservadora.
 
 \begin{figure}[ht]
 \centering
@@ -669,13 +669,16 @@ python -m src.run --aircraft leeuav --scenario validacao_parada --phase 0
 python -m src.run --aircraft atlantiksolar --scenario excursao_base --phase 1
 python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 2
 python -m src.run --aircraft atlantiksolar --scenario loiter_verao --phase 3
-python -m src.sim.excursion_forward --aircraft atlantiksolar --scenario excursao_base
-python -m src.sim.battery_sizing --aircraft atlantiksolar --scenario loiter_verao
+python -m src.sim.excursion_forward --aircraft atlantiksolar --scenario excursao_base --reproduce-phase1
+python -m src.sim.battery_sizing --aircraft atlantiksolar --scenario loiter_verao \
+       --num-points 40 --min-factor 0.15 --max-factor 1.5
 python -m src.sim.response_time --aircraft atlantiksolar --scenario excursao_base
 python data/build_risco_pontos.py
 python -m src.sim.coverage --aircraft atlantiksolar --scenario excursao_base \
        --risk portugal_icnf_areaardida
 python -m src.sim.guidance_policy --aircraft atlantiksolar --scenario loiter_verao
+python -m src.sim.guidance_policy --aircraft atlantiksolar --scenario equinocio_marco \
+       --forecast-kc 1.0 --actual-kc 0.21
 python -m src.sim.sensitivity
 \end{verbatim}
 
@@ -699,6 +702,7 @@ uav-trajectory/
                  tempo de resposta, cobertura, guiamento
     run.py       ponto de entrada
   tests/         testes automaticos e fixtures sinteticas
+  relatorio/     este relatorio, a versao inglesa e as figuras
   docs/          formulacao da excursao e sintese de viabilidade
 \end{verbatim}
 
