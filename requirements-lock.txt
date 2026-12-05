@@ -1,0 +1,7 @@
+dymos==1.15.1
+matplotlib==3.11.0
+numpy==2.5.1
+openmdao==3.44.0
+pytest==9.1.1
+PyYAML==6.0.3
+scipy==1.18.0
