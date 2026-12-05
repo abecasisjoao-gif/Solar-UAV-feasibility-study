@@ -496,4 +496,4 @@ Runtime artefacts (OpenMDAO and Dymos `*_out` directories, `__pycache__`, `.pyte
 
 ## Authors and licence
 
-João Abecasis and Rodrigo Basilio. Independent work, not affiliated with or endorsed by any institution. Licence: Apache 2.0.
+João Abecasis and Rodrigo Basílio. Independent work, not affiliated with or endorsed by any institution. Licence: Apache 2.0.

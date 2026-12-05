@@ -576,4 +576,4 @@ Os artefactos de tempo de execução (diretórios `*_out` do OpenMDAO e Dymos, `
 
 ## Autores
 
-João Abecasis e Rodrigo Basilio. Trabalho independente, sem vínculo nem aval institucional.
+João Abecasis e Rodrigo Basílio. Trabalho independente, sem vínculo nem aval institucional.
