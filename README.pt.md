@@ -389,13 +389,13 @@ A comparação mede a energia líquida da órbita otimizada e a da volta de refe
 
 | Segmentos | Sol baixo, 20°, driver | Sol baixo, ganho válido | Sol baixo, ganho | Sol alto, 60°, driver | Sol alto, ganho válido | Sol alto, ganho |
 |---|---|---|---|---|---|---|
-| 10 | Solve Succeeded | sim | +41.28 J (+1.28%) | Solve Succeeded | sim | +0.16 J (+0.0011%) |
-| 16 | Solve Succeeded | não, pior do que a referência | - | Solve Succeeded | sim | +0.16 J (+0.0011%) |
-| 24 | Solve Succeeded | sim | +0.13 J (+0.0042%) | não convergiu | - | - |
+| 10 | Solve Succeeded | sim | +27.28 J (+1.25%) | Solve Succeeded | sim | +0.16 J (+0.0014%) |
+| 16 | Solve Succeeded | não, pior do que a referência | - | Solve Succeeded | sim | +0.16 J (+0.0013%) |
+| 24 | Solve Succeeded | sim | +0.13 J (+0.0059%) | Solve Succeeded | sim | +0.16 J (+0.0013%) |
 
-Sol baixo: o ganho não estabiliza com o refinamento da malha. A 10 segmentos é +1.28%. A 16 segmentos o otimizador converge para um ótimo local pior do que a referência, e o ganho é inválido. A 24 segmentos desaba para +0.0042%, dentro do piso de ruído. O ganho de +1.28% a 10 segmentos resulta da malha grosseira e não tem origem física, já que não sobrevive ao refinamento.
+Sol baixo: o ganho não estabiliza com o refinamento da malha. A 10 segmentos é +1.25%. A 16 segmentos o otimizador converge para um ótimo local pior do que a referência, e o ganho é inválido. A 24 segmentos desaba para +0.0059%, dentro do piso de ruído. O ganho de +1.25% a 10 segmentos resulta da malha grosseira e não tem origem física, já que não sobrevive ao refinamento.
 
-Sol alto: o ganho estabiliza, mas dentro do piso de ruído. O ganho é +0.0011% tanto a 10 como a 16 segmentos. A mudança relativa entre as duas é de cerca de 3% e o sinal é o mesmo, mas o valor fica duas ordens de grandeza abaixo do piso de 0.1%.
+Sol alto: o ganho estabiliza, mas dentro do piso de ruído. É cerca de +0.0013% nas três malhas, duas ordens de grandeza abaixo do piso de 0.1%.
 
 Nesta formulação, o benefício do pranchamento assimétrico não é distinguível de zero, em nenhuma das duas posições do sol, e a comparação já mede física (o erro de discretização está controlado). A explicação mais provável é o arrasto induzido de pranchar. Ele sobe com o quadrado do fator de carga, `CD = CD0 + k CL²` com `CL` multiplicado por `n = 1/cos(phi)`. Num loiter de volta coordenada, esse custo cancela o ganho solar de reorientar o painel. Isto acontece mesmo com a órbita livre para se moldar ao sol dentro da zona de vigilância e com o pranchamento livre até `phi_max ≈ 60°`. O resultado não invalida a órbita de forma livre, que continua a ser a formulação correta, porque não prende artificialmente o pranchamento a um raio fixo. Mostra que o benefício que essa liberdade permitiria explorar não existe, ou é demasiado pequeno para se distinguir do ruído numérico desta transcrição.
 

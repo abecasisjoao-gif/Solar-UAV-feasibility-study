@@ -355,16 +355,16 @@ Table~\ref{tab:fase3} shows the mesh convergence for the AtlantikSolar in the su
 \toprule
 Seg. & Low sun (20$^\circ$) & Valid gain & Gain & High sun (60$^\circ$) & Gain \\
 \midrule
-10 & Solve Succeeded & yes & $+41.28$ J ($+1.28$\,\%) & Solve Succeeded & $+0.16$ J ($+0.0011$\,\%) \\
-16 & Solve Succeeded & no (worse than ref.) & n/a & Solve Succeeded & $+0.16$ J ($+0.0011$\,\%) \\
-24 & Solve Succeeded & yes & $+0.13$ J ($+0.0042$\,\%) & did not converge & n/a \\
+10 & Solve Succeeded & yes & $+27.28$ J ($+1.25$\,\%) & Solve Succeeded & $+0.16$ J ($+0.0014$\,\%) \\
+16 & Solve Succeeded & no (worse than ref.) & n/a & Solve Succeeded & $+0.16$ J ($+0.0013$\,\%) \\
+24 & Solve Succeeded & yes & $+0.13$ J ($+0.0059$\,\%) & Solve Succeeded & $+0.16$ J ($+0.0013$\,\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Low sun.} The gain does not stabilize with refinement. It jumps from $+1.28$\,\% at 10 segments to invalid at 16 (IPOPT converges to a local optimum worse than the reference) and falls to $+0.0042$\,\% at 24, inside the noise floor. The $+1.28$\,\% on the coarse mesh comes from discretization.
+\paragraph{Low sun.} The gain does not stabilize with refinement. It jumps from $+1.25$\,\% at 10 segments to invalid at 16 (IPOPT converges to a local optimum worse than the reference) and falls to $+0.0059$\,\% at 24, inside the noise floor. The $+1.25$\,\% on the coarse mesh comes from discretization.
 
-\paragraph{High sun.} The gain stabilizes at $+0.0011$\,\%, two orders of magnitude below the 0.1\,\% floor.
+\paragraph{High sun.} The gain stabilizes at $+0.0013$\,\% across the three meshes, two orders of magnitude below the 0.1\,\% floor.
 
 \paragraph{Conclusion.} In this formulation, the benefit of asymmetric banking cannot be distinguished from zero at either sun position, in a comparison that isolates physics from discretization error. The most likely explanation is that the induced drag from banking, proportional to $n^2$, cancels the solar gain from reorienting the panel in a coordinated-turn loiter, even with a free orbit and free banking up to $\phi_{\max}\approx60^\circ$. The free-form orbit remains the correct formulation. The benefit that this freedom would let the optimizer exploit either does not exist or is too small to separate from numerical noise. We report it as a null result.
 
@@ -609,11 +609,11 @@ The radius $r$ comes from inverting $T(r)$ (block D), which combines the radio l
 
 \section{Validation}
 
-\paragraph{Automated tests.} The test suite has 152 passing tests and 1 skipped (the Phase three module, when pyOptSparse is absent). It covers the consistency of the aircraft files, the aerodynamics and their derivatives, the solar model (declination, peak irradiance and daily irradiation against Parada's thesis, sun vector and panel normal), the level and three-dimensional loiter ODEs, the convergence of the phases with synthetic files and with the real aircraft, the Phase three sanity check, the forward-integration simulation, the mass-energy coupling, the sizing, the response time, the coverage and the guidance. 
+\paragraph{Automated tests.} The test suite has 163 tests, all passing with pyOptSparse; without it, the Phase three module is skipped and 152 pass. It covers the consistency of the aircraft files, the aerodynamics and their derivatives, the solar model (declination, peak irradiance and daily irradiation against Parada's thesis, sun vector and panel normal), the level and three-dimensional loiter ODEs, the convergence of the phases with synthetic files and with the real aircraft, the Phase three sanity check, the forward-integration simulation, the mass-energy coupling, the sizing, the response time, the coverage and the guidance. 
 
 \paragraph{Unambiguous quantities.} We validate the solar model against quantities with an unambiguous definition (peak irradiance and daily irradiation), and we avoid quantities whose definition is hard to replicate, such as storage-limited endurance. The energy difference between August and March comes from the cruise speed difference between the scenarios, with no error from the solar model.
 
-\paragraph{Banking gain.} The $+1.28$\,\% gain on the coarse mesh does not survive refinement: it changes sign and stops converging, because it is the difference between two large numbers with different discretization errors. The final result is null.
+\paragraph{Banking gain.} The $+1.25$\,\% gain on the coarse mesh does not survive refinement: it is invalid at 16 segments and falls to $+0.0059$\,\% at 24, because it is the difference between two large numbers with different discretization errors. The final result is null.
 
 \paragraph{Battery sizing.} Without the maximum takeoff mass constraint, the optimum would be about 3960~W\,h, physically impossible. With it, the best size drops to about 856~W\,h, at the mass limit.
 
@@ -648,7 +648,7 @@ For the AtlantikSolar, the statement closes only under its conditions: in still 
 \chapter{Reproducibility}
 % ====================================================================
 
-The code, the configuration files and the tests are in the project repository. The results were produced with Python~3.14, OpenMDAO~3.44 and Dymos~1.15 (versions pinned in \code{requirements-lock.txt}), and the optional IPOPT driver installs through conda-forge (\code{pyoptsparse} and \code{cyipopt}).
+The code, the configuration files and the tests are in the project repository. We produced the results with Python~3.14, OpenMDAO~3.44 and Dymos~1.15 (versions pinned in \code{requirements-lock.txt}, which needs Python~3.12 or later). Phase three and the full test suite ran in the \code{environment.yml} environment, with Python~3.11 and IPOPT from conda-forge (\code{pyoptsparse} and \code{cyipopt}), where coverage and Phase one give the same values.
 
 \begin{verbatim}
 conda env create -f environment.yml

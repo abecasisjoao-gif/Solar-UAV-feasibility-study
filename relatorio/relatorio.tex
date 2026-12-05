@@ -367,16 +367,16 @@ A Tabela~\ref{tab:fase3} mostra a convergência de malha para o AtlantikSolar no
 \toprule
 Segm. & Sol baixo (20$^\circ$) & Ganho válido & Ganho & Sol alto (60$^\circ$) & Ganho \\
 \midrule
-10 & Solve Succeeded & sim & $+41{,}28$ J ($+1{,}28$\,\%) & Solve Succeeded & $+0{,}16$ J ($+0{,}0011$\,\%) \\
-16 & Solve Succeeded & não (pior que a ref.) & n/d & Solve Succeeded & $+0{,}16$ J ($+0{,}0011$\,\%) \\
-24 & Solve Succeeded & sim & $+0{,}13$ J ($+0{,}0042$\,\%) & não convergiu & n/d \\
+10 & Solve Succeeded & sim & $+27{,}28$ J ($+1{,}25$\,\%) & Solve Succeeded & $+0{,}16$ J ($+0{,}0014$\,\%) \\
+16 & Solve Succeeded & não (pior que a ref.) & n/d & Solve Succeeded & $+0{,}16$ J ($+0{,}0013$\,\%) \\
+24 & Solve Succeeded & sim & $+0{,}13$ J ($+0{,}0059$\,\%) & Solve Succeeded & $+0{,}16$ J ($+0{,}0013$\,\%) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Sol baixo.} O ganho não estabiliza com o refinamento: salta de $+1{,}28$\,\% a 10 segmentos para inválido a 16 (o IPOPT converge para um ótimo local pior do que a referência) e desce para $+0{,}0042$\,\% a 24, dentro do piso de ruído. O valor de $+1{,}28$\,\% na malha grosseira resulta da discretização.
+\paragraph{Sol baixo.} O ganho não estabiliza com o refinamento: salta de $+1{,}25$\,\% a 10 segmentos para inválido a 16 (o IPOPT converge para um ótimo local pior do que a referência) e desce para $+0{,}0059$\,\% a 24, dentro do piso de ruído. O valor de $+1{,}25$\,\% na malha grosseira resulta da discretização.
 
-\paragraph{Sol alto.} O ganho estabiliza em $+0{,}0011$\,\%, mas duas ordens de grandeza abaixo do piso de 0,1\,\%.
+\paragraph{Sol alto.} O ganho estabiliza em $+0{,}0013$\,\% nas três malhas, mas duas ordens de grandeza abaixo do piso de 0,1\,\%.
 
 \paragraph{Conclusão.} O benefício do pranchamento assimétrico não é distinguível de zero nesta formulação, em nenhuma das duas posições do sol, e a comparação mede física, sem erro de discretização. A explicação mais provável é que o arrasto induzido de pranchar, proporcional a $n^2$, cancela o ganho solar de reorientar o painel num loiter de volta coordenada, mesmo com a órbita livre e o pranchamento livre até $\phi_{\max}\approx60^\circ$. A órbita de forma livre continua a ser a formulação correta; o benefício que essa liberdade permitiria explorar ou não existe ou é demasiado pequeno para se distinguir do ruído numérico. Reporta-se como resultado nulo.
 
@@ -621,11 +621,11 @@ O número $r$ deriva da inversão de $T(r)$ (bloco D), que combina a latência d
 
 \section{Validação}
 
-\paragraph{Testes automáticos.} A suite de testes tem 152 testes que passam e 1 que é saltado (o módulo da Fase três, sem pyOptSparse). Cobre a coerência dos ficheiros de aeronave, a aerodinâmica e as suas derivadas, o modelo solar (declinação, pico de irradiância e irradiação diária contra a tese de Parada, vetor do sol e normal do painel), os ODEs de loiter nivelado e tridimensional, a convergência das fases com ficheiros sintéticos e com as aeronaves reais, a verificação de sanidade da Fase três, a simulação por integração para a frente, o acoplamento massa-energia, o dimensionamento, o tempo de resposta, a cobertura e o guiamento.
+\paragraph{Testes automáticos.} A suite de testes tem 163 testes, todos a passar com pyOptSparse; sem ele, o módulo da Fase três é saltado e passam 152. Cobre a coerência dos ficheiros de aeronave, a aerodinâmica e as suas derivadas, o modelo solar (declinação, pico de irradiância e irradiação diária contra a tese de Parada, vetor do sol e normal do painel), os ODEs de loiter nivelado e tridimensional, a convergência das fases com ficheiros sintéticos e com as aeronaves reais, a verificação de sanidade da Fase três, a simulação por integração para a frente, o acoplamento massa-energia, o dimensionamento, o tempo de resposta, a cobertura e o guiamento.
 
 \paragraph{Validação no inequívoco.} O modelo solar valida-se contra grandezas de definição inequívoca (pico de irradiância e irradiação diária) em vez de grandezas de definição própria difícil de replicar, como a autonomia limitada por armazenamento. A diferença de energia entre agosto e março reflete a diferença de velocidade de cruzeiro entre os cenários, sem indicar erro do modelo solar.
 
-\paragraph{Ganho do pranchamento.} O ganho de $+1{,}28$\,\% a malha grosseira não sobrevive ao refinamento: muda de sinal e deixa de convergir, por ser a diferença entre dois números grandes com erros de discretização diferentes. O resultado final é nulo.
+\paragraph{Ganho do pranchamento.} O ganho de $+1{,}25$\,\% a malha grosseira não sobrevive ao refinamento: é inválido a 16 segmentos e cai para $+0{,}0059$\,\% a 24, por ser a diferença entre dois números grandes com erros de discretização diferentes. O resultado final é nulo.
 
 \paragraph{Dimensionamento de bateria.} Sem restrição de massa máxima de descolagem, o ótimo seria de cerca de 3960~W\,h, fisicamente impossível. Com ela, o melhor tamanho cai para cerca de 856~W\,h, no limite de massa.
 
@@ -658,7 +658,7 @@ Para o AtlantikSolar a frase de topo só fecha sob as suas condições: sem vent
 \chapter{Reprodutibilidade}
 % ====================================================================
 
-O código, os ficheiros de configuração e os testes estão no repositório do projeto. Os resultados foram produzidos com Python~3.14, OpenMDAO~3.44 e Dymos~1.15 (versões fixadas em \code{requirements-lock.txt}); o driver opcional IPOPT instala-se por conda-forge (\code{pyoptsparse} e \code{cyipopt}).
+O código, os ficheiros de configuração e os testes estão no repositório do projeto. Produzimos os resultados com Python~3.14, OpenMDAO~3.44 e Dymos~1.15 (versões fixadas em \code{requirements-lock.txt}, que exige Python~3.12 ou superior). A Fase três e a suite completa correram no ambiente de \code{environment.yml}, com Python~3.11 e IPOPT por conda-forge (\code{pyoptsparse} e \code{cyipopt}), onde a cobertura e a Fase um dão os mesmos valores.
 
 \begin{verbatim}
 conda env create -f environment.yml

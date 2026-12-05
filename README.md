@@ -331,13 +331,13 @@ Phase three optimizes the free-form orbit at low sun (20° elevation) and high s
 
 | Segments | Low sun driver | Low sun valid | Low sun gain | High sun driver | High sun valid | High sun gain |
 |---|---|---|---|---|---|---|
-| 10 | Solve Succeeded | yes | +41.28 J (+1.28%) | Solve Succeeded | yes | +0.16 J (+0.0011%) |
-| 16 | Solve Succeeded | no, worse than reference | n/a | Solve Succeeded | yes | +0.16 J (+0.0011%) |
-| 24 | Solve Succeeded | yes | +0.13 J (+0.0042%) | did not converge | n/a | n/a |
+| 10 | Solve Succeeded | yes | +27.28 J (+1.25%) | Solve Succeeded | yes | +0.16 J (+0.0014%) |
+| 16 | Solve Succeeded | no, worse than reference | n/a | Solve Succeeded | yes | +0.16 J (+0.0013%) |
+| 24 | Solve Succeeded | yes | +0.13 J (+0.0059%) | Solve Succeeded | yes | +0.16 J (+0.0013%) |
 
-Low sun: the gain does not survive refinement. The +1.28 % at 10 segments falls to +0.0042 % at 24, inside the noise floor, so it was a coarse-mesh artefact.
+Low sun: the gain does not survive refinement. The +1.25 % at 10 segments falls to +0.0059 % at 24, inside the noise floor, so it was a coarse-mesh artefact.
 
-High sun: the gain is stable between 10 and 16 segments but two orders of magnitude below the 0.1 % floor.
+High sun: the gain is stable at about +0.0013 % across the three meshes, two orders of magnitude below the 0.1 % floor.
 
 In this formulation the benefit of asymmetric banking cannot be distinguished from zero at either sun position. The likely reason is induced drag, which rises with the square of the load factor and cancels the solar gain of reorienting the panel, even with a free orbit and bank up to about 60°.
 

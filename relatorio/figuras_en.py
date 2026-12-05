@@ -77,6 +77,7 @@ TRANSLATIONS = [
     ("zonas", "zones"),
     ("risco coberto", "burned area covered"),
     ("[graus]", "[deg]"),
+    ("graus", "deg"),
     ("Bloco B, guiamento energetico-consciente", "Block B, energy-aware guidance"),
     ("kc previsto", "forecast kc"),
     ("previsto", "forecast"),
