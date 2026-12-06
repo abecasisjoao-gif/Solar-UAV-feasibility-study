@@ -42,7 +42,7 @@ SOLAR_CONSTANT_I0 = 1367.0  # W/m**2, irradiancia extraterrestre normal media
 
 
 def effective_harvest_efficiency(aircraft_params: dict, aircraft_name: str = "") -> float:
-    """Eficiencia efetiva da cadeia de recolha solar, produto de cinco fatores separados.
+    """Eficiencia efetiva da cadeia de recolha solar, produto de seis fatores separados.
 
     Substitui o escalar unico anterior, harvest_chain_efficiency_min e
     max, que reproduzia o pico do array publicado por coincidencia
@@ -50,14 +50,15 @@ def effective_harvest_efficiency(aircraft_params: dict, aircraft_name: str = "")
     do array, celula e empacotamento incluidos, e multiplicar essa
     eficiencia por camber e MPPT sobre esse valor duplicava o
     empacotamento, colhendo cerca de vinte a vinte e cinco por cento de
-    sol a mais do que a fisica permite. Os cinco fatores do YAML de
+    sol a mais do que a fisica permite. Os seis fatores do YAML de
     aeronave, campo solar, sao: areal_efficiency, a eficiencia por area
     do array, que ja inclui celula e packing; camber, a perda por as
     celulas seguirem um perfil com curvatura; mppt_tracking, a
     eficiencia de seguimento do ponto de potencia maxima;
     temperature_derate, a perda por temperatura das celulas; e
-    conversion, a perda do conversor buck entre o MPPT e a bateria. O
-    produto destes cinco fatores e o efetivo irradiancia para bateria,
+    conversion, a perda do conversor buck entre o MPPT e a bateria; e
+    mismatch_wiring, as perdas por desajuste entre celulas e cablagem. O
+    produto destes seis fatores e o efetivo irradiancia para bateria,
     devolvido aqui e consumido por SolarPowerComp atraves da entrada
     harvest_efficiency, que continua um escalar unico, sem mudar.
     """
@@ -71,8 +72,9 @@ def effective_harvest_efficiency(aircraft_params: dict, aircraft_name: str = "")
     mppt_tracking = rv("solar.mppt_tracking")
     temperature_derate = rv("solar.temperature_derate")
     conversion = rv("solar.conversion")
+    mismatch_wiring = rv("solar.mismatch_wiring")
 
-    return areal_efficiency * camber * mppt_tracking * temperature_derate * conversion
+    return areal_efficiency * camber * mppt_tracking * temperature_derate * conversion * mismatch_wiring
 
 
 def day_of_year_from_date(date_value: str) -> int:

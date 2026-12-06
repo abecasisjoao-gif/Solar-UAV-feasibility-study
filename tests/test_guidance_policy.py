@@ -110,13 +110,14 @@ def test_nominal_case_closed_loop_matches_naive(atlantik, verao):
 
 
 def test_closed_loop_gain_is_marginal_under_severe_forecast_error(atlantik, marco):
-    """Com kc real muito abaixo do previsto, ambos os planos violam a reserva;
-    o laco fechado so reduz o defice em cerca de 1 W*h."""
+    """Com kc real muito abaixo do previsto (0.18, o ponto a partir do qual o
+    AtlantikSolar com a cadeia do Basilio deixa de ter folga), ambos os planos
+    violam a reserva; o laco fechado so reduz o defice em cerca de 2 W*h."""
     closed = gp.simulate_closed_loop(
-        atlantik, marco, forecast_kc=1.0, actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
+        atlantik, marco, forecast_kc=1.0, actual_kc=0.18, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
     naive = gp.simulate_constant_speed(
-        atlantik, marco, closed["v_loiter_m_s"], actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
+        atlantik, marco, closed["v_loiter_m_s"], actual_kc=0.18, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
     assert not naive["feasible"] and not closed["feasible"]
     gain_wh = (closed["min_energy_margin_j"] - naive["min_energy_margin_j"]) / 3600.0
@@ -160,7 +161,7 @@ def test_discretionary_excursions_inhibited_only_under_stress(atlantik, verao, m
     sob stress de energia a politica inibe-as parte do tempo."""
     nominal = gp.simulate_closed_loop(atlantik, verao, aircraft_name="AtlantikSolar", dt_s=DT_S)
     stressed = gp.simulate_closed_loop(
-        atlantik, marco, forecast_kc=1.0, actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
+        atlantik, marco, forecast_kc=1.0, actual_kc=0.18, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
     assert nominal["discretionary_allowed_fraction"] == pytest.approx(1.0)
     assert stressed["discretionary_allowed_fraction"] < 1.0
@@ -185,7 +186,7 @@ def test_run_guidance_study_reports_honest_verdict(atlantik, marco):
     """A cadeia completa corre e classifica o caso de erro de previsao severo como
     defice real que o laco fechado nao fecha."""
     study = gp.run_guidance_study(
-        atlantik, marco, forecast_kc=1.0, actual_kc=0.21, aircraft_name="AtlantikSolar", dt_s=DT_S
+        atlantik, marco, forecast_kc=1.0, actual_kc=0.18, aircraft_name="AtlantikSolar", dt_s=DT_S
     )
     assert not study["closed_loop"]["feasible"]
     assert not study["fixed_loiter"]["feasible"]

@@ -200,38 +200,44 @@ solar:
     units: dimensionless
     source: "280 W de pico do array sobre 1.4 m2 vezes 1000 W/m2, artigos ETH Zurich, JFR 81h, ja inclui celula e packing"
   # Perda por as celulas seguirem um perfil com curvatura, valor medido em
-  # bancada. Ressalvas: e o valor de 2020 e varia entre 0.926 e 0.961 conforme
-  # o ano, porque depende da fracao difusa; e derivado para array horizontal, e em
+  # bancada. Ressalvas: varia entre 0.929 e 0.960 conforme o ano, porque
+  # depende da fracao difusa, e o estudo corre em ceu limpo, por isso usa 0.93; e derivado para array horizontal, e em
   # plano inclinado da 0.954 aos 20 graus e 0.950 aos 40; e o PanelNormalComp trata
   # o painel como um plano de normal unica, quando um painel curvo a pranchar tem
   # uma distribuicao de normais.
   camber:
-    value: 0.958
-    units: dimensionless
-    source: "Medido em bancada, valor de 2020, varia entre 0.926 e 0.961 conforme o ano e a fracao difusa"
-  # Eficiencia de seguimento do ponto de potencia maxima, escalar conservador.
-  # Valores medidos: assente 0.9999, manobra a 30 graus por segundo 0.9976, bordo
-  # de nuvem 5 por cento em 10 ms 0.9624, bordo de nuvem a 100 W/m2 e 60 graus
-  # 0.9393. O escalar e uma simplificacao de um comportamento condicional, pressuposto
-  # aceite, e nenhum destes valores inclui sombreamento parcial.
-  mppt_tracking:
-    value: 0.97
-    units: dimensionless
-    source: "Escalar conservador sobre medicoes em bancada de quatro condicoes medidas, assente, manobra, e dois bordos de nuvem"
-  # ESTIMATIVA. Perda por as celulas estarem mais quentes do que as condicoes
-  # padrao. Marcador de que isto deve ser uma funcao da temperatura da celula e
-  # nao um escalar fixo, pressuposto aceite como escalar.
-  temperature_derate:
-    value: 0.90
-    units: dimensionless
-    source: "ESTIMATIVA, marcador ate existir uma funcao da temperatura da celula, pressuposto aceite"
-  # ESTIMATIVA. Perda do conversor buck entre o MPPT e a bateria. O conversor
-  # existe e ainda nao foi medido na bancada, uma lacuna assumida da cadeia. Este
-  # placeholder e um limite superior otimista ate la.
-  conversion:
     value: 0.93
     units: dimensionless
-    source: "ESTIMATIVA, PROVISORIO, placeholder de limite superior otimista ate a medicao de bancada do conversor buck"
+    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, tabela 3.4, anos de ceu limpo da serie 2016 a 2020, cerca de 0.93, o ano nublado de 2020 da 0.960"
+  # Eficiencia de seguimento do ponto de potencia maxima, escalar do orcamento
+  # energetico. Os valores medidos em simulacao hardware-in-the-loop (regime
+  # 99.96 por cento, manobra a 30 graus por segundo 99.76, bordo de nuvem 96.24)
+  # sao o limite do algoritmo e nao entram neste escalar. O escalar e uma
+  # simplificacao de um comportamento condicional, pressuposto aceite, e nao
+  # inclui sombreamento parcial.
+  mppt_tracking:
+    value: 0.98
+    units: dimensionless
+    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.6, orcamento energetico, valor conservador"
+  # Perda por as celulas estarem mais quentes do que as condicoes padrao,
+  # ponderada em energia. E um escalar, pressuposto aceite, e nao uma funcao da
+  # temperatura da celula ao longo do dia.
+  temperature_derate:
+    value: 0.9675
+    units: dimensionless
+    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.3, temperatura NOCT de 45 C ponderada em energia"
+  # Perda do conversor buck entre o MPPT e a bateria, estimativa de projeto do
+  # conversor do Basilio, ainda sem medicao de bancada.
+  conversion:
+    value: 0.97
+    units: dimensionless
+    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.6, estimativa de projeto"
+  # Perdas por desajuste entre celulas e por cablagem. O relatorio indica uma banda de
+  # 0.94 a 0.99.
+  mismatch_wiring:
+    value: 0.97
+    units: dimensionless
+    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.4, banda de 0.94 a 0.99"
 
 # Valores de desempenho publicados, usados como referencia de validacao na Fase zero.
 reference_performance:

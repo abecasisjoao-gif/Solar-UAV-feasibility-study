@@ -8,7 +8,7 @@ The full write-up is in [`relatorio/report.pdf`](relatorio/report.pdf) (Portugue
 
 ## Headline result
 
-In still air and clear sky, a 20-minute response over 95 % of the area burned in 2011-2024 (ICNF data) takes 54 zones and 162 AtlantikSolar drones, and night operation closes with only about 10 % energy headroom. A 6 m/s headwind raises the fleet to 384 drones, and a clearness index of 0.8 removes night operation. The LEEUAV cannot fly through the night at all. Asymmetric banking toward the sun and closed-loop guidance both gave null results.
+In still air and clear sky, a 20-minute response over 95 % of the area burned in 2011-2024 (ICNF data) takes 54 zones and 162 AtlantikSolar drones, and night operation closes with only about 15 % energy headroom. A 6 m/s headwind raises the fleet to 384 drones, and a clearness index of 0.8 removes night operation. The LEEUAV cannot fly through the night at all. Asymmetric banking toward the sun and closed-loop guidance both gave null results.
 
 Please read these numbers as a sizing exercise under stated assumptions, not as a design anyone should deploy. The model has no detection, concurrent alerts, terrain, regulation, cost or flight-data validation, and the report lists everything it leaves out (section 8.2).
 
@@ -162,14 +162,14 @@ Energy density comes from `battery.energy_density_wh_per_kg`: 251 W·h/kg for th
 
 Too small a battery does not last the night. Too large a battery weighs more, induced drag rises roughly quadratically, and past some point the extra consumption exceeds what the day's sun can cover.
 
-That trade-off alone is misleading, because mass can grow without bound. Without a feasibility limit the optimum would be about 3960 W·h, a 15.8 kg battery in a 6.93 kg aircraft. The sweep applies two constraints:
+That trade-off alone is misleading, because mass can grow without bound. Without a feasibility limit the optimum would be about 4020 W·h, a 16.0 kg battery in a 6.93 kg aircraft. The sweep applies two constraints:
 
 - Structural, the one that binds. Total mass cannot exceed `mass.max_takeoff_mass`. For the AtlantikSolar it is 7.5 kg, the lower end of the 7.5 to 8 kg that follows from the 6.93 kg design mass plus maximum payload (an accepted estimate). For the LEEUAV it is 6.49 kg, the same proportional margin on Parada's design mass.
 - Lift-off, a secondary check. `v_lof = sqrt(2 m g / (rho S C_Lmax))` must not exceed `v_max`. On its own it is permissive: even at 20 kg the AtlantikSolar stays well below 20.8 m/s.
 
 An infeasible size is excluded from the search. The result says whether the optimum is interior or at a corner against the mass limit.
 
-For the AtlantikSolar in `loiter_verao`, 40 sizes between 0.15 and 1.5 times the original capacity give a best feasible size of 856 W·h, total mass 7.42 kg out of 7.5 kg, with 8 night excursions. It is a corner optimum.
+For the AtlantikSolar in `loiter_verao`, 40 sizes between 0.15 and 1.5 times the original capacity give a best feasible size of 831 W·h, total mass 7.32 kg out of 7.5 kg, with 8 night excursions. It is the smallest size that reaches the maximum count; 856 W·h gives the same 8 excursions, and the sweep is infeasible by mass from 881 W·h.
 
 ### Running it
 
@@ -255,8 +255,8 @@ Comparison. Against two plans under the same real `kc`: fixed `v_loiter` (the na
 
 | Case | Minimum margin over reserve |
 |---|---|
-| Nominal, AtlantikSolar, `loiter_verao` | policy and naive plan 125 W·h; best constant speed 207 W·h |
-| Severe error, `equinocio_marco`, `kc` 1.0 → 0.21 | policy −8, naive −10, best constant −2 W·h: all violate the reserve |
+| Nominal, AtlantikSolar, `loiter_verao` | policy and naive plan 129 W·h; best constant speed 210 W·h |
+| Severe error, `equinocio_marco`, `kc` 1.0 → 0.21 | policy +1.8, naive +0.7, best constant +8.4 W·h: all stay above the reserve, by little (at real `kc` 0.18 they turn negative: policy −26, naive −28 W·h) |
 | LEEUAV, `loiter_verao` | policy −544, naive −952 W·h |
 
 This is a null result: the policy gains about 1 W·h over the naive plan and does not beat the best constant speed.
@@ -350,13 +350,13 @@ Phase three optimizes the free-form orbit at low sun (20° elevation) and high s
 
 | Segments | Low sun driver | Low sun valid | Low sun gain | High sun driver | High sun valid | High sun gain |
 |---|---|---|---|---|---|---|
-| 10 | Solve Succeeded | yes | +27.28 J (+1.25%) | Solve Succeeded | yes | +0.16 J (+0.0014%) |
-| 16 | Solve Succeeded | no, worse than reference | n/a | Solve Succeeded | yes | +0.16 J (+0.0013%) |
-| 24 | Solve Succeeded | yes | +0.13 J (+0.0059%) | Solve Succeeded | yes | +0.16 J (+0.0013%) |
+| 10 | Solve Succeeded | yes | +31.65 J (+1.27%) | Solve Succeeded | yes | +0.16 J (+0.0013%) |
+| 16 | Solve Succeeded | no, worse than reference | n/a | Solve Succeeded | yes | +0.07 J (+0.0006%) |
+| 24 | Infeasible (IPOPT) | no | n/a | Infeasible (IPOPT) | no | n/a |
 
-Low sun: the gain does not survive refinement. The +1.25 % at 10 segments falls to +0.0059 % at 24, inside the noise floor, so it was a coarse-mesh artefact.
+Low sun: fewer than two meshes converge, so the gain cannot be shown to stabilize. It is +1.27 % at 10 segments, invalid at 16, and the 24-segment problem is infeasible. With the earlier power chain the 24-segment solve converged and the gain fell to +0.0059 %, inside the noise floor, so we read the coarse-mesh value as a discretization effect and report no banking gain.
 
-High sun: the gain is stable at about +0.0013 % across the three meshes, two orders of magnitude below the 0.1 % floor.
+High sun: the gain is +0.0013 % at 10 segments and +0.0006 % at 16, two orders of magnitude below the 0.1 % floor, and the 24-segment problem is infeasible. The gain does not stabilize between meshes and sits inside the noise.
 
 In this formulation the benefit of asymmetric banking cannot be distinguished from zero at either sun position. The likely reason is induced drag, which rises with the square of the load factor and cancels the solar gain of reorienting the panel, even with a free orbit and bank up to about 60°.
 
@@ -434,10 +434,11 @@ In the YAML `source` field, derived or assumed values are labelled `ESTIMATIVA` 
 | Panel peak power | 280 W | 180 W | JFR 81h / estimate (area × 1000 × cell η) |
 | Cell efficiency | 23.5 % | 22.6 % | JFR 81h / Parada (SunPower C60) |
 | Array areal efficiency | 0.200 | 0.20 | JFR 81h / Parada tab. 5.1 |
-| camber | 0.958 | 0.90 | measured (hardware, 2020) / Parada tab. 5.1 |
-| mppt_tracking | 0.97 | 0.92 | conservative scalar (hardware) / Parada tab. 5.1 |
-| temperature_derate | 0.90 | 1.0 | estimate / neutral (already in Parada's areal η) |
-| conversion (buck) | 0.93 | 1.0 | provisional estimate (not yet measured) / neutral |
+| camber | 0.93 | 0.90 | Basílio 2026 (clear-sky years) / Parada tab. 5.1 |
+| mppt_tracking | 0.98 | 0.92 | Basílio 2026, conservative energy-budget value / Parada tab. 5.1 |
+| temperature_derate | 0.9675 | 1.0 | Basílio 2026 (NOCT 45 °C, energy-weighted) / neutral (already in Parada's areal η) |
+| conversion (buck) | 0.97 | 1.0 | Basílio 2026, design estimate (not yet bench-measured) / neutral |
+| mismatch_wiring | 0.97 | 1.0 | Basílio 2026 (band 0.94 to 0.99) / neutral (already in Parada's chain) |
 
 ### Reference performance (informative)
 
@@ -467,8 +468,8 @@ The fields below do not come from the literature and are consumed by a phase or 
 |---|---|---|---|---|
 | `mass.max_takeoff_mass` | 7.5 / 6.49 kg | structural constraint in `battery_sizing` | design mass + max payload (ETH); proportional margin (LEEUAV) | moves the battery optimum |
 | `propulsion.power_max` (AtlantikSolar) | 150 W | power ceiling, Phases 1-3 and block D dash | estimate (climb ≫ 45 W cruise) | limits dash speed and minimum T |
-| `solar.temperature_derate` (AtlantikSolar) | 0.90 | solar chain | placeholder until a cell temperature function exists | scales collected energy roughly linearly |
-| `solar.conversion` (AtlantikSolar) | 0.93 | solar chain | optimistic upper bound until the buck is measured | same |
+| `solar.conversion` (AtlantikSolar) | 0.97 | solar chain | design estimate, not yet measured on the bench (Basílio 2026) | scales collected energy roughly linearly |
+| `solar.mismatch_wiring` (AtlantikSolar) | 0.97 | solar chain | Basílio 2026, band 0.94 to 0.99 | same |
 | `system.constant_load_power` | 5.0 W | constant system load | order of magnitude for small UAV avionics and payload | moves persistence margin and night capacity |
 | `response.command_latency_s` | 30 s | fixed term of `T(r)` | relayed beyond-line-of-sight link | constant offset, ~2.5 % of a 20 min target |
 | `response.dash_speed_fraction` | 0.9 | nominal dash point | near the envelope without touching it | picks the point on the swept curve |
@@ -516,3 +517,7 @@ Runtime artefacts (OpenMDAO and Dymos `*_out` directories, `__pycache__`, `.pyte
 ## Authors and licence
 
 João Abecasis and Rodrigo Basílio. Independent work, not affiliated with or endorsed by any institution. Licence: Apache 2.0.
+
+Author contributions: J.A. conceived the study, developed the trajectory optimization engine and all analyses, and wrote the report. R.B. provided the power-chain loss factors and the real-weather results, from his power-electronics report (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, independent technical report, 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
+
+AI assistance: we used Claude (Anthropic) for language review, code checks and organization of the repository. The authors take responsibility for all content.

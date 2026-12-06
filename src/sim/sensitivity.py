@@ -48,6 +48,7 @@ _OVERRIDES = {
     "kc": ("scenario", "solar_environment", "clearness_index_kc"),
     "derate": ("aircraft", "solar", "temperature_derate"),
     "conversion": ("aircraft", "solar", "conversion"),
+    "mismatch": ("aircraft", "solar", "mismatch_wiring"),
     "power_max": ("aircraft", "propulsion", "power_max"),
 }
 
@@ -98,7 +99,8 @@ CASES = (
     + [(f"expected_night={v}", {"expected_night": v}) for v in (1, 4)]
     + [(f"spare={v}", {"spare": v}) for v in (0, 2)]
     + [(f"load_w={v}", {"load_w": v}) for v in (3.0, 8.0)]
-    + [("derate=0.85", {"derate": 0.85}), ("conversion=0.88", {"conversion": 0.88})]
+    + [("derate=0.85", {"derate": 0.85}), ("conversion=0.88", {"conversion": 0.88}),
+       ("mismatch=0.94", {"mismatch": 0.94})]
     + [(f"power_max={v}", {"power_max": v}) for v in (120.0, 200.0)]
     + [(f"kc={v}", {"kc": v}) for v in (0.9, 0.8, 0.6)]
     + [(f"headwind={v}", {"headwind": v}) for v in (3.0, 6.0, 9.0)]

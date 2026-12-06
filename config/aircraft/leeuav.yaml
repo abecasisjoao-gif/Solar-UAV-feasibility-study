@@ -228,6 +228,12 @@ solar:
     value: 1.0
     units: dimensionless
     source: "Tese Parada, 2016, tabela 5.1, conversao ja incluida na cadeia, fator neutro para nao contar duas vezes"
+  # O desajuste e a cablagem ja estao dobrados na cadeia da tabela 5.1 da Parada,
+  # por isso este fator fica em 1.0.
+  mismatch_wiring:
+    value: 1.0
+    units: dimensionless
+    source: "Tese Parada, 2016, tabela 5.1, fator neutro para nao contar duas vezes"
 
 # Valores de desempenho publicados, usados como referencia de validacao na Fase zero.
 reference_performance:

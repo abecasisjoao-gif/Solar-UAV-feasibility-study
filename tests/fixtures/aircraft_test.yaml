@@ -145,6 +145,10 @@ solar:
     value: 0.93
     units: dimensionless
     source: "Sintetico, teste, nao usado na Fase um"
+  mismatch_wiring:
+    value: 1.0
+    units: dimensionless
+    source: "Sintetico, teste, nao usado na Fase um"
 
 reference_performance:
   cruise_power_nominal:

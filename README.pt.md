@@ -8,7 +8,7 @@ O relatório completo está em [`relatorio/relatorio.pdf`](relatorio/relatorio.p
 
 ## Resultado principal
 
-Sem vento e com céu limpo, uma resposta em 20 minutos sobre 95 % da área ardida em 2011-2024 (dados do ICNF) exige 54 zonas e 162 drones AtlantikSolar, e a operação noturna fecha com apenas cerca de 10 % de folga de energia. Um vento de frente de 6 m/s sobe a frota para 384 drones, e um índice de céu limpo de 0,8 elimina a operação noturna. O LEEUAV não consegue atravessar a noite. O pranchamento assimétrico para o sol e o guiamento em laço fechado deram resultados nulos.
+Sem vento e com céu limpo, uma resposta em 20 minutos sobre 95 % da área ardida em 2011-2024 (dados do ICNF) exige 54 zonas e 162 drones AtlantikSolar, e a operação noturna fecha com apenas cerca de 15 % de folga de energia. Um vento de frente de 6 m/s sobe a frota para 384 drones, e um índice de céu limpo de 0,8 elimina a operação noturna. O LEEUAV não consegue atravessar a noite. O pranchamento assimétrico para o sol e o guiamento em laço fechado deram resultados nulos.
 
 Estes números são um exercício de dimensionamento sob pressupostos declarados, e não um projeto para pôr em operação. O modelo não tem deteção, alertas simultâneos, terreno, regulação, custos nem validação com dados de voo, e o relatório lista tudo o que deixa de fora (secção 8.2).
 
@@ -176,14 +176,14 @@ Quando o tamanho da bateria muda, a massa total muda. A aerodinâmica e o consum
 
 O ótimo existe por dois efeitos opostos. Uma bateria pequena de mais não atravessa a noite: a margem é negativa e a capacidade de excursões noturnas é nula. Uma bateria grande de mais pesa mais. O coeficiente de sustentação de equilíbrio de voo nivelado cresce com a massa, e o arrasto induzido sobe de forma aproximadamente quadrática. A partir de certo ponto o consumo extra supera o que a energia solar do dia consegue cobrir, e a margem de persistência decresce.
 
-Este compromisso, sozinho, engana. O acoplamento massa-energia deixa a massa crescer sem limite, e o ótimo encontrado pode ser fisicamente impossível. Sem restrição de viabilidade, o ótimo seria de cerca de 3960 W·h, uma bateria de 15.8 kg num avião de 6.93 kg, muito acima do que o airframe pode alguma vez levantar. Por isso o varrimento aplica duas restrições a cada tamanho de bateria:
+Este compromisso, sozinho, engana. O acoplamento massa-energia deixa a massa crescer sem limite, e o ótimo encontrado pode ser fisicamente impossível. Sem restrição de viabilidade, o ótimo seria de cerca de 4020 W·h, uma bateria de 16.0 kg num avião de 6.93 kg, muito acima do que o airframe pode alguma vez levantar. Por isso o varrimento aplica duas restrições a cada tamanho de bateria:
 
 - Restrição estrutural, a que de facto limita. A massa total, avião mais bateria, não pode exceder `mass.max_takeoff_mass`, um campo novo do YAML de aeronave. Para o AtlantikSolar o valor é 7.5 kg. Deriva da massa de projeto do JFR 81h, 6.93 kg, mais a carga máxima de payload referida nos artigos ETH Zurich, da ordem dos 7.5 a 8 kg. Adotou-se o limite inferior, por ser conservador, como pressuposto aceite (ESTIMATIVA estrutural). Para o LEEUAV o valor é 6.49 kg, obtido pela mesma margem estrutural proporcional aplicada à massa de projeto da tese da Parada, que não indica uma massa máxima de descolagem separada.
 - Condição de lift off, aerodinâmica, verificação secundária. A velocidade de descolagem, ou de perda, é `v_lof = sqrt(2 m g / (rho S C_Lmax))`. Cresce com a massa e tem de ficar dentro do envelope de voo, `v_lof <= v_max`. Se não ficar, a aeronave não gera sustentação suficiente a nenhuma velocidade admissível. Esta condição, sozinha, é permissiva e deixa passar massas ainda grandes quando `v_max` é alto: para o AtlantikSolar, mesmo a 20 kg de massa total o `v_lof` fica bem abaixo de `v_max`, 20.8 m/s. Quem limita de facto é a restrição estrutural acima, mas o varrimento verifica as duas (ver `find_optimal_capacity` e `_liftoff_speed_m_s` em `src/sim/battery_sizing.py`).
 
 Um tamanho de bateria que viole qualquer uma das duas fica marcado como infazível e fora da procura do ótimo. O resultado indica se o ótimo constrangido é interior, ainda longe do limite de massa máxima de descolagem, ou de canto, encostado a esse limite. No segundo caso, a aeronave já usa toda a bateria que o airframe permite.
 
-Para o AtlantikSolar com o cenário `loiter_verao`, um varrimento de 40 tamanhos entre 0.15 e 1.5 vezes a capacidade original encontra o melhor tamanho fazível em 856 W·h, massa total 7.42 kg contra 7.5 kg máximos, com 8 excursões noturnas. É um ótimo de canto, no limite de massa. Sem esse limite o ótimo seria de cerca de 3960 W·h, fisicamente impossível.
+Para o AtlantikSolar com o cenário `loiter_verao`, um varrimento de 40 tamanhos entre 0.15 e 1.5 vezes a capacidade original encontra o melhor tamanho fazível em 831 W·h, massa total 7.32 kg contra 7.5 kg máximos, com 8 excursões noturnas. É o menor tamanho que atinge o número máximo de excursões; 856 W·h dá as mesmas 8, e o varrimento é infazível por massa a partir de 881 W·h. Sem o limite de massa o ótimo seria de cerca de 4020 W·h, fisicamente impossível.
 
 ### Como correr
 
@@ -286,8 +286,8 @@ Comparação. A política compara-se com dois planos, ambos executados sob o mes
 
 | Caso | Margem mínima sobre a reserva |
 |---|---|
-| Nominal, AtlantikSolar, `loiter_verao` | política e plano ingénuo 125 W·h; melhor velocidade constante 207 W·h |
-| Erro severo, `equinocio_marco`, `kc` 1.0 → 0.21 | política −8, ingénuo −10, melhor constante −2 W·h: todos violam a reserva |
+| Nominal, AtlantikSolar, `loiter_verao` | política e plano ingénuo 129 W·h; melhor velocidade constante 210 W·h |
+| Erro severo, `equinocio_marco`, `kc` 1.0 → 0.21 | política +1.8, ingénuo +0.7, melhor constante +8.4 W·h: todos ficam acima da reserva, por pouco (com `kc` real 0.18 passam a negativos: política −26, ingénuo −28 W·h) |
 | LEEUAV, `loiter_verao` | política −544, ingénuo −952 W·h |
 
 Resultado nulo: a política ganha cerca de 1 W·h sobre o plano ingénuo e não bate a melhor velocidade constante.
@@ -414,13 +414,13 @@ A comparação mede a energia líquida da órbita otimizada e a da volta de refe
 
 | Segmentos | Sol baixo, 20°, driver | Sol baixo, ganho válido | Sol baixo, ganho | Sol alto, 60°, driver | Sol alto, ganho válido | Sol alto, ganho |
 |---|---|---|---|---|---|---|
-| 10 | Solve Succeeded | sim | +27.28 J (+1.25%) | Solve Succeeded | sim | +0.16 J (+0.0014%) |
-| 16 | Solve Succeeded | não, pior do que a referência | - | Solve Succeeded | sim | +0.16 J (+0.0013%) |
-| 24 | Solve Succeeded | sim | +0.13 J (+0.0059%) | Solve Succeeded | sim | +0.16 J (+0.0013%) |
+| 10 | Solve Succeeded | sim | +31.65 J (+1.27%) | Solve Succeeded | sim | +0.16 J (+0.0013%) |
+| 16 | Solve Succeeded | não, pior do que a referência | - | Solve Succeeded | sim | +0.07 J (+0.0006%) |
+| 24 | Infazível (IPOPT) | não | - | Infazível (IPOPT) | não | - |
 
-Sol baixo: o ganho não estabiliza com o refinamento da malha. A 10 segmentos é +1.25%. A 16 segmentos o otimizador converge para um ótimo local pior do que a referência, e o ganho é inválido. A 24 segmentos desaba para +0.0059%, dentro do piso de ruído. O ganho de +1.25% a 10 segmentos resulta da malha grosseira e não tem origem física, já que não sobrevive ao refinamento.
+Sol baixo: menos de duas malhas convergem, por isso não se pode mostrar que o ganho estabiliza. A 10 segmentos é +1.27%. A 16 segmentos o otimizador converge para um ótimo local pior do que a referência, e o ganho é inválido. A 24 segmentos o problema é infazível. Com a cadeia de potência anterior, a solução a 24 segmentos convergia e o ganho descia para +0.0059%, dentro do piso de ruído, por isso o +1.27% da malha grosseira lê-se como efeito da discretização e não se reporta ganho de pranchamento.
 
-Sol alto: o ganho estabiliza, mas dentro do piso de ruído. É cerca de +0.0013% nas três malhas, duas ordens de grandeza abaixo do piso de 0.1%.
+Sol alto: o ganho é +0.0013% a 10 segmentos e +0.0006% a 16, duas ordens de grandeza abaixo do piso de 0.1%, e o problema de 24 segmentos é infazível. O ganho não estabiliza entre malhas e fica dentro do ruído.
 
 Nesta formulação, o benefício do pranchamento assimétrico não é distinguível de zero, em nenhuma das duas posições do sol, e a comparação já mede física (o erro de discretização está controlado). A explicação mais provável é o arrasto induzido de pranchar. Ele sobe com o quadrado do fator de carga, `CD = CD0 + k CL²` com `CL` multiplicado por `n = 1/cos(phi)`. Num loiter de volta coordenada, esse custo cancela o ganho solar de reorientar o painel. Isto acontece mesmo com a órbita livre para se moldar ao sol dentro da zona de vigilância e com o pranchamento livre até `phi_max ≈ 60°`. O resultado não invalida a órbita de forma livre, que continua a ser a formulação correta, porque não prende artificialmente o pranchamento a um raio fixo. Mostra que o benefício que essa liberdade permitiria explorar não existe, ou é demasiado pequeno para se distinguir do ruído numérico desta transcrição.
 
@@ -505,10 +505,11 @@ Nos ficheiros de aeronave, o campo `source` marca a origem de cada valor. Um val
 | Potência de pico do painel | 280 W | 180 W | JFR 81h / ESTIMATIVA (área × 1000 × η_célula) |
 | Eficiência de célula | 23.5 % | 22.6 % | JFR 81h / Parada (SunPower C60) |
 | η por área do array | 0.200 | 0.20 | JFR 81h / Parada tab. 5.1 |
-| camber | 0.958 | 0.90 | medido (hardware, 2020) / Parada tab. 5.1 |
-| mppt_tracking | 0.97 | 0.92 | escalar conservador (hardware) / Parada tab. 5.1 |
-| temperature_derate | 0.90 | 1.0 | ESTIMATIVA / neutro (já em η por área na Parada) |
-| conversion (buck) | 0.93 | 1.0 | ESTIMATIVA/PROVISORIO (buck por medir) / neutro (já na cadeia da Parada) |
+| camber | 0.93 | 0.90 | Basílio 2026 (anos de céu limpo) / Parada tab. 5.1 |
+| mppt_tracking | 0.98 | 0.92 | Basílio 2026, valor conservador do orçamento energético / Parada tab. 5.1 |
+| temperature_derate | 0.9675 | 1.0 | Basílio 2026 (NOCT 45 °C, ponderado em energia) / neutro (já em η por área na Parada) |
+| conversion (buck) | 0.97 | 1.0 | Basílio 2026, estimativa de projeto (buck por medir em bancada) / neutro (já na cadeia da Parada) |
+| mismatch_wiring | 0.97 | 1.0 | Basílio 2026 (banda 0.94 a 0.99) / neutro (já na cadeia da Parada) |
 
 ### Desempenho de referência (Fase zero, informativo)
 
@@ -541,8 +542,8 @@ A tabela seguinte lista todos os campos que não vêm de bibliografia e que algu
 |---|---|---|---|---|
 | `mass.max_takeoff_mass` | AS 7.5 / LEEUAV 6.49 kg | restrição estrutural em `battery_sizing` | massa de projeto + payload máx. (ETH); margem proporcional (LEEUAV) | desloca o ótimo de bateria e o veredicto interior/canto |
 | `propulsion.power_max` (AtlantikSolar) | 150 W | teto de potência nas Fases 1-3 e no dash do Bloco D | estimativa (subida ≫ 45 W de cruzeiro) | limita a velocidade de dash útil e o T mínimo; LEEUAV usa os 410.3 W citáveis da Parada |
-| `solar.temperature_derate` (AtlantikSolar) | 0.90 | fator da cadeia solar (Fase 2/3, persistência do Bloco C/D) | marcador até haver função da temperatura de célula | escala ~linear a energia solar recolhida |
-| `solar.conversion` (AtlantikSolar) | 0.93 | fator da cadeia solar (idem) | limite superior otimista até medir o conversor buck | idem |
+| `solar.conversion` (AtlantikSolar) | 0.97 | fator da cadeia solar (Fase 2/3, persistência do Bloco C/D) | estimativa de projeto, ainda sem medição de bancada (Basílio 2026) | escala ~linear a energia solar recolhida |
+| `solar.mismatch_wiring` (AtlantikSolar) | 0.97 | fator da cadeia solar (idem) | Basílio 2026, banda 0.94 a 0.99 | idem |
 | `system.constant_load_power` | 5.0 W (cenários) | carga de sistema constante (Fase 0/2, persistência) | ordem de grandeza de aviónica+payload de UAV pequeno | desloca a margem de persistência diária e a capacidade de excursões noturnas |
 | `response.command_latency_s` | 30 s (cenários) | termo fixo de `T(r)` no Bloco D | ordem de grandeza para ligação além da linha de vista com retransmissão | soma constante a T; a 20 min de alvo pesa ~2.5 % |
 | `response.dash_speed_fraction` | 0.9 (cenários) | ponto nominal de dash do Bloco C/D | dash perto do envelope sem o encostar | escolhe o ponto nominal na curva T-vs-velocidade, que é varrida por inteiro |
@@ -602,3 +603,7 @@ Os artefactos de tempo de execução (diretórios `*_out` do OpenMDAO e Dymos, `
 ## Autores
 
 João Abecasis e Rodrigo Basílio. Trabalho independente, sem vínculo nem aval institucional.
+
+Contribuições dos autores: J.A. concebeu o estudo, desenvolveu o motor de otimização de trajetória e todas as análises, e escreveu o relatório. R.B. forneceu os fatores de perda da cadeia de potência e os resultados de meteorologia real, a partir do seu relatório de eletrónica de potência (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, relatório técnico independente, 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
+
+Uso de IA: usámos o Claude (Anthropic) para revisão de linguagem, verificação de código e organização do repositório. Os autores assumem a responsabilidade por todo o conteúdo.

@@ -11,6 +11,6 @@ Alvo de resposta de 20 min, sem vento, céu limpo, 15 de agosto, Serra da Estrel
 | Drones N | 162 | 96 (só de dia) |
 | Excursões noturnas por drone | 1 | 0 |
 
-O resultado é frágil: a noite fecha com 78 W·h de margem contra 71 W·h por excursão, perde-se com `kc` 0,8 ou carga de sistema de 8 W, e 6 m/s de vento de frente sobem a frota para 384 drones. O pranchamento assimétrico e o guiamento em laço fechado são resultados nulos.
+O resultado é frágil: a noite fecha com 81 W·h de margem contra 71 W·h por excursão, perde-se com `kc` 0,8 ou carga de sistema de 8 W, e 6 m/s de vento de frente sobem a frota para 384 drones. O pranchamento assimétrico e o guiamento em laço fechado são resultados nulos.
 
 Não são considerados: vento na dinâmica, meteorologia e outras épocas, densidade do ar e terreno, deteção e sensores, alertas simultâneos, operação e manutenção, regulação, custos, validação com dados de voo e revisão de literatura.
