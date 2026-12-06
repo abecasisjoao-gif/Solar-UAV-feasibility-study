@@ -84,7 +84,7 @@ The objective keeps a single energy state `E`. Over one turn the energy change i
 
 The orbit shape is free so that the banking can adapt to the sun. With a start point fixed at the origin and the same symmetric circle as both initial guess and reference, the optimizer would stay near that trivial solution and hide any benefit.
 
-`x` and `y` are tied to no radius. Besides orbit closure, the only geometric constraint is a zone path constraint (`ZoneDistanceComp`): `x² + y²` stays inside the circle of radius `loiter.radius_r_loiter`. The optimizer can tighten the arc facing the sun and widen the return arc.
+`x` and `y` are tied to no radius. Besides orbit closure, the only geometric constraint is a zone path constraint (`ZoneDistanceComp`): the squared distance `x² + y²` stays below `loiter.radius_r_loiter` squared. The optimizer can tighten the arc facing the sun and widen the return arc.
 
 Closure is a periodic linkage from the phase to itself (`traj.link_phases`), with final `x`, `y` equal to initial. `x(0) = y(0) = 0` is not imposed. Fixing the start at the zone centre would force the whole orbit diameter inside the radius, almost twice as restrictive as intended, and led to severe IPOPT infeasibility near the exact zone radius.
 
@@ -259,7 +259,7 @@ Comparison. Against two plans under the same real `kc`: fixed `v_loiter` (the na
 | Severe error, `equinocio_marco`, `kc` 1.0 → 0.21 | policy +1.8, naive +0.7, best constant +8.4 W·h: all stay above the reserve, by little (at real `kc` 0.18 they turn negative: policy −26, naive −28 W·h) |
 | LEEUAV, `loiter_verao` | policy −544, naive −952 W·h |
 
-This is a null result: the policy gains about 1 W·h over the naive plan and does not beat the best constant speed.
+This is a null result: the policy gains about 1 W·h over the naive plan and does not beat the best constant speed. On the LEEUAV it cuts the deficit from 952 to 544 W·h (about 408 W·h), but no plan lasts through the night.
 
 ### Running it
 
@@ -291,7 +291,7 @@ Dymos and OpenMDAO are listed in `requirements.txt`. The project was validated w
 
 ### Optional driver: pyOptSparse with IPOPT
 
-The default driver is `ScipyOptimizeDriver` with SLSQP, used in every phase except Phase three, which needs IPOPT:
+The default driver is `ScipyOptimizeDriver` with SLSQP, used in every optimizing phase except Phase three, which needs IPOPT (Phase zero only integrates and uses no driver):
 
 ```bash
 conda install -c conda-forge pyoptsparse cyipopt

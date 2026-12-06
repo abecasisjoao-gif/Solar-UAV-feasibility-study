@@ -331,7 +331,7 @@ and the equilibrium $C_L$ is the level-flight value multiplied by $n$, so the in
 \end{equation}
 A scalar search inside the envelope picks the reference speed, the one that maximizes the net energy of the turn. Tying both turns to the same fixed-duration relation between $\phi$ and $v$ isolates the gain to the shape of the banking profile. A reference with a fixed radius instead of a fixed duration would follow a different $\phi$-$v$ relation and would let the optimized orbit exploit a cheaper combination through that extra freedom alone, with no help from asymmetric banking.
 
-\paragraph{Free-form orbit inside a surveillance zone.} $x$ and $y$ are tied to no radius. Besides closure, the only geometric constraint keeps the distance to the zone center, $x^2+y^2$, inside the circle of radius $R$ (\code{loiter.radius\_r\_loiter}). Closure is a periodicity link from the phase to itself, and it replaces $x(0)=y(0)=0$: fixing the starting point at the center would force the orbit \emph{diameter} to fit inside the zone, almost twice as restrictive as intended.
+\paragraph{Free-form orbit inside a surveillance zone.} $x$ and $y$ are tied to no radius. Besides closure, the only geometric constraint keeps the squared distance to the zone center, $x^2+y^2$, below $R^2$, with $R$ the radius (\code{loiter.radius\_r\_loiter}). Closure is a periodicity link from the phase to itself, and it replaces $x(0)=y(0)=0$: fixing the starting point at the center would force the orbit \emph{diameter} to fit inside the zone, almost twice as restrictive as intended.
 
 \paragraph{Bank envelope.} $\phi\in[0,\phi_{\max}]$ with $\phi_{\max}=\arccos(1/n_{\max})$, about $60^\circ$ for $n_{\max}=2$. The speed varies freely between $v_{\min}$ and $v_{\max}$.
 
@@ -537,7 +537,7 @@ Real physical deficit, LEEUAV & No plan lasts through the night: policy $-544$~W
 \end{tabular}
 \end{table}
 
-This is a null result. The policy gains about 1~W\,h over the naive plan under severe forecast error and never beats the best constant speed in these cases. On an efficient airframe the power curve is shallow, so speed inside the loiter envelope has little energetic authority.
+This is a null result. The policy gains about 1~W\,h over the naive plan under severe forecast error and never beats the best constant speed in these cases. On an efficient airframe the power curve is shallow, so speed inside the loiter envelope has little energetic authority. On the LEEUAV the policy shrinks the deficit from 952 to 544~W\,h, about 408~W\,h, yet no plan lasts through the night, so the platform stays non-viable.
 
 \begin{figure}[ht]
 \centering
@@ -572,6 +572,8 @@ Night operation & feasible, narrow margin & infeasible at any $N$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+For the AtlantikSolar, the night margin is 81~W\,h against 71~W\,h per excursion, which leaves about 15\,\% headroom for one excursion per drone.
 
 \section{Sensitivity}
 
@@ -619,7 +621,7 @@ The radius $r$ comes from inverting $T(r)$ (block D), which combines the radio l
 
 \paragraph{Automated tests.} The test suite has 163 tests, all passing with pyOptSparse; without it, the Phase three module is skipped and 152 pass. It covers the consistency of the aircraft files, the aerodynamics and their derivatives, the solar model (declination, peak irradiance and daily irradiation against Parada's thesis, sun vector and panel normal), the level and three-dimensional loiter ODEs, the convergence of the phases with synthetic files and with the real aircraft, the Phase three sanity check, the forward-integration simulation, the mass-energy coupling, the sizing, the response time, the coverage and the guidance. 
 
-\paragraph{Unambiguous quantities.} We validate the solar model against quantities with an unambiguous definition (peak irradiance and daily irradiation), and we avoid quantities whose definition is hard to replicate, such as storage-limited endurance. The energy difference between August and March comes from the cruise speed difference between the scenarios, with no error from the solar model.
+\paragraph{Unambiguous quantities.} We validate the solar model against quantities with an unambiguous definition (peak irradiance and daily irradiation), and we avoid quantities whose definition is hard to replicate, such as storage-limited endurance.
 
 \paragraph{Banking gain.} The $+1.27$\,\% gain on the coarse mesh does not survive refinement: it is invalid at 16 segments and the 24-segment problem is infeasible (with the earlier power chain it fell to $+0.0059$\,\%), because the gain is the difference between two large numbers with different discretization errors. The final result is null.
 

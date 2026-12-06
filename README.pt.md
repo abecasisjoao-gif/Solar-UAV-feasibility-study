@@ -290,7 +290,7 @@ Comparação. A política compara-se com dois planos, ambos executados sob o mes
 | Erro severo, `equinocio_marco`, `kc` 1.0 → 0.21 | política +1.8, ingénuo +0.7, melhor constante +8.4 W·h: todos ficam acima da reserva, por pouco (com `kc` real 0.18 passam a negativos: política −26, ingénuo −28 W·h) |
 | LEEUAV, `loiter_verao` | política −544, ingénuo −952 W·h |
 
-Resultado nulo: a política ganha cerca de 1 W·h sobre o plano ingénuo e não bate a melhor velocidade constante.
+Resultado nulo: a política ganha cerca de 1 W·h sobre o plano ingénuo e não bate a melhor velocidade constante. No LEEUAV reduz o défice de 952 para 544 W·h (cerca de 408 W·h), mas nenhum plano atravessa a noite.
 
 ### Como correr
 
@@ -337,7 +337,7 @@ Este projeto foi validado com OpenMDAO 3.44 e Dymos 1.15, em Python 3.11.
 
 ### Driver opcional, pyOptSparse com IPOPT
 
-Por omissão o motor usa o `ScipyOptimizeDriver` com SLSQP, que não tem dependências pesadas. Foi com este driver que a Fase um foi validada, e é ele que corre em todas as fases exceto a Fase três. A Fase três usa por omissão o `pyOptSparseDriver` com IPOPT. A órbita de forma livre, confinada a uma zona de vigilância, é mais não linear, e a restrição de trajeto fica ativa ao longo de um arco inteiro da órbita ótima. O SLSQP não chega para este problema (ver a nota da órbita de forma livre da Fase três acima). O `pyOptSparseDriver` com IPOPT também é mais robusto em problemas maiores. Para o usar, instale-o por conda-forge:
+Por omissão o motor usa o `ScipyOptimizeDriver` com SLSQP, que não tem dependências pesadas. Foi com este driver que a Fase um foi validada, e é ele que corre em todas as fases de otimização exceto a Fase três (a Fase zero só integra e não usa driver). A Fase três usa por omissão o `pyOptSparseDriver` com IPOPT. A órbita de forma livre, confinada a uma zona de vigilância, é mais não linear, e a restrição de trajeto fica ativa ao longo de um arco inteiro da órbita ótima. O SLSQP não chega para este problema (ver a nota da órbita de forma livre da Fase três acima). O `pyOptSparseDriver` com IPOPT também é mais robusto em problemas maiores. Para o usar, instale-o por conda-forge:
 
 ```bash
 conda install -c conda-forge pyoptsparse cyipopt
