@@ -2,15 +2,34 @@
 
 [Versão em português](README.pt.md)
 
-Feasibility study of a persistent-flight solar UAV for wildfire surveillance in mainland Portugal. This repository holds the trajectory optimization engine, the simulation and GNC side of the study. It is built on Dymos over OpenMDAO and is aircraft-agnostic: every aircraft and scenario parameter comes in through a YAML file, no value is hardcoded, and you pick the platform, scenario and phase on the command line.
+A feasibility study of a persistent-flight solar UAV for wildfire surveillance in mainland Portugal, with the trajectory optimization engine behind it. The question it tries to answer is "how many drones, in how many zones, guarantee a response in under T minutes, given an excursion radius r?". The engine uses Dymos and OpenMDAO and works with any aircraft: every aircraft, scenario and risk parameter lives in a YAML file, and you choose the platform, scenario and phase on the command line.
 
-The full report is [`relatorio/report.pdf`](relatorio/report.pdf) (Portuguese: [`relatorio/relatorio.pdf`](relatorio/relatorio.pdf)). The top-level conclusion is summarised in [`docs/sintese_viabilidade.md`](docs/sintese_viabilidade.md). Code comments, YAML source notes and the files in `docs/` are in Portuguese.
+The full write-up is in [`relatorio/report.pdf`](relatorio/report.pdf) (Portuguese: [`relatorio/relatorio.pdf`](relatorio/relatorio.pdf)), and [`docs/sintese_viabilidade.md`](docs/sintese_viabilidade.md) gives a one-page summary.
 
 ## Headline result
 
-In still air and clear sky, covering 95 % of the area burned in 2011-2024 (ICNF) with a 20-minute response takes 54 zones and 162 AtlantikSolar drones, with a narrow night-energy margin. A 6 m/s headwind raises that to 384 drones, and a clearness index of 0.8 removes night operation. The report lists everything the model does not consider.
+In still air and clear sky, a 20-minute response over 95 % of the area burned in 2011-2024 (ICNF data) takes 54 zones and 162 AtlantikSolar drones, and night operation closes with only about 10 % energy headroom. A 6 m/s headwind raises the fleet to 384 drones, and a clearness index of 0.8 removes night operation. The LEEUAV cannot fly through the night at all. Asymmetric banking toward the sun and closed-loop guidance both gave null results.
 
-The ICNF portal data may change after the access date (5 September 2026), so a fresh download may not reproduce the numbers exactly. Use of this data requires crediting ICNF.
+Please read these numbers as a sizing exercise under stated assumptions, not as a design anyone should deploy. The model has no detection, concurrent alerts, terrain, regulation, cost or flight-data validation, and the report lists everything it leaves out (section 8.2).
+
+## Quick start
+
+```bash
+conda env create -f environment.yml
+conda activate uav-trajectory
+python data/build_risco_pontos.py   # downloads the ICNF burned-area data, needs network
+python -m src.sim.coverage --aircraft atlantiksolar --scenario excursao_base --risk portugal_icnf_areaardida
+python -m src.sim.sensitivity       # one-at-a-time assumption changes, including headwind
+pytest tests/                       # about half an hour with IPOPT installed
+```
+
+Phase three and its tests need IPOPT through `pyoptsparse`; without it they are skipped. See [Environment](#environment) for the details and [Running the phases](#running-the-phases) for the other commands. Exact package versions are in `requirements-lock.txt`.
+
+The ICNF portal data may change after the access date (5 September 2026), so a fresh download may not reproduce the numbers exactly. The data comes from ICNF and any use of it should credit them.
+
+## How to cite
+
+See [`CITATION.cff`](CITATION.cff). Code comments, YAML source notes and the files in `docs/` are in Portuguese.
 
 ## Fidelity ladder
 

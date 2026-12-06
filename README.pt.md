@@ -2,9 +2,34 @@
 
 [English version](README.md)
 
-Motor de otimização de trajetória para um UAV solar de voo persistente, dedicado à vigilância de incêndios. É a coluna de simulação e GNC de um estudo de viabilidade. Está construído em Dymos sobre o OpenMDAO e é agnóstico à aeronave. Todos os parâmetros de aeronave e de cenário entram por ficheiro YAML, e nenhum valor está cravado no código. A plataforma, o cenário e a fase escolhem-se em runtime por linha de comando.
+Estudo de viabilidade de um UAV solar de voo persistente para vigilância de incêndios em Portugal continental, com o motor de otimização de trajetória que o suporta. A pergunta a que tenta responder é "quantos drones, em quantas zonas, garantem uma resposta em menos de T minutos, dado um raio de excursão r?". O motor usa Dymos e OpenMDAO e serve qualquer aeronave: todos os parâmetros de aeronave, cenário e risco estão em ficheiros YAML, e a plataforma, o cenário e a fase escolhem-se na linha de comandos.
 
-A conclusão de topo do estudo está em [`docs/sintese_viabilidade.md`](docs/sintese_viabilidade.md). Tem a forma "N drones em M zonas garantem resposta em menos de T minutos, dado um raio de excursão r", instanciada com números para as duas plataformas. Este README documenta a arquitetura, cada fase e ferramenta, e as notas de formulação.
+O relatório completo está em [`relatorio/relatorio.pdf`](relatorio/relatorio.pdf) (em inglês: [`relatorio/report.pdf`](relatorio/report.pdf)), e [`docs/sintese_viabilidade.md`](docs/sintese_viabilidade.md) traz um resumo de uma página.
+
+## Resultado principal
+
+Sem vento e com céu limpo, uma resposta em 20 minutos sobre 95 % da área ardida em 2011-2024 (dados do ICNF) exige 54 zonas e 162 drones AtlantikSolar, e a operação noturna fecha com apenas cerca de 10 % de folga de energia. Um vento de frente de 6 m/s sobe a frota para 384 drones, e um índice de céu limpo de 0,8 elimina a operação noturna. O LEEUAV não consegue atravessar a noite. O pranchamento assimétrico para o sol e o guiamento em laço fechado deram resultados nulos.
+
+Estes números são um exercício de dimensionamento sob pressupostos declarados, e não um projeto para pôr em operação. O modelo não tem deteção, alertas simultâneos, terreno, regulação, custos nem validação com dados de voo, e o relatório lista tudo o que deixa de fora (secção 8.2).
+
+## Início rápido
+
+```bash
+conda env create -f environment.yml
+conda activate uav-trajectory
+python data/build_risco_pontos.py   # descarrega a área ardida do ICNF, precisa de rede
+python -m src.sim.coverage --aircraft atlantiksolar --scenario excursao_base --risk portugal_icnf_areaardida
+python -m src.sim.sensitivity       # alterações pressuposto a pressuposto, incluindo vento de frente
+pytest tests/                       # cerca de meia hora com o IPOPT instalado
+```
+
+A Fase três e os respetivos testes precisam do IPOPT através do `pyoptsparse`; sem ele, são saltados. Os detalhes estão em [Ambiente](#ambiente) e os restantes comandos em [Como correr cada fase](#como-correr-cada-fase). As versões exatas dos pacotes estão em `requirements-lock.txt`.
+
+Os dados do portal do ICNF podem mudar depois da data de acesso (5 de setembro de 2026), por isso uma nova descarga pode não reproduzir os números exatamente. Os dados são do ICNF e qualquer utilização deve citá-lo.
+
+## Como citar
+
+Ver [`CITATION.cff`](CITATION.cff). Os comentários do código, as notas de fonte dos YAML e os ficheiros de `docs/` estão em português.
 
 ## Escada de fidelidade
 
