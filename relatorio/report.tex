@@ -607,7 +607,7 @@ Headwind 9 m/s & 8.7 & 181 & 543 & yes \\
 
 The headwind cases apply a kinematic correction to the outbound leg only: ground distance equals air distance minus wind speed times time. They keep the still-air energy budget and ignore whether the drone can hold station; at 9~m/s the wind equals the loiter airspeed.
 
-\paragraph{Real weather.} The sensitivity table varies the clearness index but keeps every day clear on a single date. The power-electronics report of Basílio \cite{basilio2026} drives the same power chain with hourly PVGIS irradiance at Pampilhosa da Serra, over a seven-day window starting on day 258, for 2016 to 2020. The average harvest reported there for that window is 52.7, 53.3, 50.2, 36.8 and 36.8~W for the five years, against a 45~W load (Table~3.9 of that report; we did not recompute it). In two of the five years the average harvest falls below the load; in a third (2018) the average exceeds it, yet the aircraft still leaves 284~W\,h unserved over the window, because persistence also depends on storage. Only 2016 and 2017 persist, so persistence changes sign from one year to the next with ordinary weather. This supports reading the clear-sky result as fragile. The chain factors move the night margin by only a few watt-hours (from 78 to 81~W\,h with these values) and leave the fleet unchanged, because under clear sky in August the battery fills during the day and wastes over a thousand watt-hours in Phase two; with the weather of 2019 and 2020 that surplus disappears.
+\paragraph{Real weather.} The sensitivity table varies the clearness index but keeps every day clear on a single date. The power-electronics report of Basílio \cite{basilio2026} drives the same power chain with hourly PVGIS irradiance at Pampilhosa da Serra, over a seven-day window starting on day 258, for 2016 to 2020. The sustainable power reported there for that window (the energy harvested divided by the window time) is 52.7, 53.3, 50.2, 36.8 and 36.8~W for the five years, against a 45~W load (Table~3.9 of that report; we did not recompute it). In two of the five years the sustainable power falls below the load; in a third (2018) it exceeds the load, yet the aircraft still leaves 284~W\,h unserved over the window, because persistence also depends on storage. Only 2016 and 2017 persist, so persistence changes sign from one year to the next with ordinary weather. This supports reading the clear-sky result as fragile. The chain factors move the night margin by only a few watt-hours (from 78 to 81~W\,h with these values) and leave the fleet unchanged, because under clear sky in August the battery fills during the day and wastes over a thousand watt-hours in Phase two; with the weather of 2019 and 2020 that surplus disappears.
 
 \section{How each number arises}
 
@@ -728,7 +728,7 @@ R.~Falck, J.~Chin, S.~Schnulo, J.~Burt, J.~Gray.
 \bibitem{basilio2026}
 R.~S. Basílio.
 \newblock Power electronics for a solar-powered UAV: design, control and closed-loop model-based validation of a maximum power point tracking converter.
-\newblock Independent technical report, 2026 (version v22). Repository: \url{https://github.com/rodrigo-silva-basilio/uav_solar_avionics}
+\newblock Independent work, December 2026. Repository: \url{https://github.com/rodrigo-silva-basilio/uav_solar_avionics}, file \texttt{report/uav\_pdu\_report.pdf}.
 
 \bibitem{gray2019}
 J.~S. Gray, J.~T. Hwang, J.~R.~R.~A. Martins, K.~T. Moore, B.~A. Naylor.

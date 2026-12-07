@@ -518,6 +518,6 @@ Runtime artefacts (OpenMDAO and Dymos `*_out` directories, `__pycache__`, `.pyte
 
 João Abecasis and Rodrigo Basílio. Independent work, not affiliated with or endorsed by any institution. Licence: Apache 2.0.
 
-Author contributions: J.A. conceived the study, developed the trajectory optimization engine and all analyses, and wrote the report. R.B. provided the power-chain loss factors and the real-weather results, from his power-electronics report (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, independent technical report, 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
+Author contributions: J.A. conceived the study, developed the trajectory optimization engine and all analyses, and wrote the report. R.B. provided the power-chain loss factors and the real-weather results, from his power-electronics report (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, independent work, December 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
 
 AI assistance: we used Claude (Anthropic) for language review, code checks and organization of the repository. The authors take responsibility for all content.

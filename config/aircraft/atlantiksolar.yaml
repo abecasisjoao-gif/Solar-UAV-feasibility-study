@@ -208,7 +208,7 @@ solar:
   camber:
     value: 0.93
     units: dimensionless
-    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, tabela 3.4, anos de ceu limpo da serie 2016 a 2020, cerca de 0.93, o ano nublado de 2020 da 0.960"
+    source: "Basilio, 2026, trabalho independente sobre eletronica de potencia, dezembro de 2026, tabela 3.4, anos de ceu limpo da serie 2016 a 2020, cerca de 0.93, o ano nublado de 2020 da 0.960"
   # Eficiencia de seguimento do ponto de potencia maxima, escalar do orcamento
   # energetico. Os valores medidos em simulacao hardware-in-the-loop (regime
   # 99.96 por cento, manobra a 30 graus por segundo 99.76, bordo de nuvem 96.24)
@@ -218,26 +218,26 @@ solar:
   mppt_tracking:
     value: 0.98
     units: dimensionless
-    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.6, orcamento energetico, valor conservador"
+    source: "Basilio, 2026, trabalho independente sobre eletronica de potencia, dezembro de 2026, secao 3.3.6, orcamento energetico, valor conservador"
   # Perda por as celulas estarem mais quentes do que as condicoes padrao,
   # ponderada em energia. E um escalar, pressuposto aceite, e nao uma funcao da
   # temperatura da celula ao longo do dia.
   temperature_derate:
     value: 0.9675
     units: dimensionless
-    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.3, temperatura NOCT de 45 C ponderada em energia"
+    source: "Basilio, 2026, trabalho independente sobre eletronica de potencia, dezembro de 2026, secao 3.3.3, temperatura NOCT de 45 C ponderada em energia"
   # Perda do conversor buck entre o MPPT e a bateria, estimativa de projeto do
   # conversor do Basilio, ainda sem medicao de bancada.
   conversion:
     value: 0.97
     units: dimensionless
-    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.6, estimativa de projeto"
+    source: "Basilio, 2026, trabalho independente sobre eletronica de potencia, dezembro de 2026, secao 3.3.6, estimativa de projeto"
   # Perdas por desajuste entre celulas e por cablagem. O relatorio indica uma banda de
   # 0.94 a 0.99.
   mismatch_wiring:
     value: 0.97
     units: dimensionless
-    source: "Basilio, 2026, relatorio tecnico independente sobre eletronica de potencia, versao v22, secao 3.3.4, banda de 0.94 a 0.99"
+    source: "Basilio, 2026, trabalho independente sobre eletronica de potencia, dezembro de 2026, secao 3.3.4, banda de 0.94 a 0.99"
 
 # Valores de desempenho publicados, usados como referencia de validacao na Fase zero.
 reference_performance:

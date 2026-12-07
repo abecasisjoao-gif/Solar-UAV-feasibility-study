@@ -604,6 +604,6 @@ Os artefactos de tempo de execução (diretórios `*_out` do OpenMDAO e Dymos, `
 
 João Abecasis e Rodrigo Basílio. Trabalho independente, sem vínculo nem aval institucional.
 
-Contribuições dos autores: J.A. concebeu o estudo, desenvolveu o motor de otimização de trajetória e todas as análises, e escreveu o relatório. R.B. forneceu os fatores de perda da cadeia de potência e os resultados de meteorologia real, a partir do seu relatório de eletrónica de potência (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, relatório técnico independente, 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
+Contribuições dos autores: J.A. concebeu o estudo, desenvolveu o motor de otimização de trajetória e todas as análises, e escreveu o relatório. R.B. forneceu os fatores de perda da cadeia de potência e os resultados de meteorologia real, a partir do seu relatório de eletrónica de potência (R. S. Basílio, *Power Electronics for a Solar-Powered UAV: Design, Control and Closed-Loop Model-Based Validation of a Maximum Power Point Tracking Converter*, trabalho independente, dezembro de 2026, https://github.com/rodrigo-silva-basilio/uav_solar_avionics).
 
 Uso de IA: usámos o Claude (Anthropic) para revisão de linguagem, verificação de código e organização do repositório. Os autores assumem a responsabilidade por todo o conteúdo.

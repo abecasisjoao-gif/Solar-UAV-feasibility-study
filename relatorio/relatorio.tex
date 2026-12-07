@@ -619,7 +619,7 @@ Vento de frente 9 m/s & 8,7 & 181 & 543 & sim \\
 
 Os casos de vento aplicam uma correção cinemática só ao troço de ida: a distância no solo é a distância no ar menos o vento vezes o tempo. Mantêm o orçamento de energia sem vento e ignoram se o drone consegue manter a estação; a 9~m/s o vento iguala a velocidade de loiter.
 
-\paragraph{Meteorologia real.} A tabela de sensibilidade varia o índice de céu limpo, mas mantém todos os dias limpos numa data única. O relatório de eletrónica de potência do Basílio \cite{basilio2026} aplica a mesma cadeia de potência a irradiância horária do PVGIS em Pampilhosa da Serra, numa janela de sete dias a partir do dia 258, de 2016 a 2020. A recolha média aí indicada para essa janela é de 52,7, 53,3, 50,2, 36,8 e 36,8~W nos cinco anos, contra uma carga de 45~W (Tabela~3.9 desse relatório; não a recalculámos). Em dois dos cinco anos a recolha média fica abaixo da carga; num terceiro (2018) a média excede-a, mas a aeronave ainda deixa 284~W\,h por servir ao longo da janela, porque a persistência depende também do armazenamento. Só 2016 e 2017 persistem, por isso a persistência muda de sinal de um ano para o seguinte com tempo normal. Isto apoia ler o resultado de céu limpo como frágil. Os fatores da cadeia mexem na margem noturna só alguns watt-hora (de 78 para 81~W\,h com estes valores) e deixam a frota inalterada, porque em agosto e em céu limpo a bateria enche durante o dia e a Fase dois desperdiça mais de mil watt-hora; com o tempo de 2019 e 2020 esse excedente desaparece.
+\paragraph{Meteorologia real.} A tabela de sensibilidade varia o índice de céu limpo, mas mantém todos os dias limpos numa data única. O relatório de eletrónica de potência do Basílio \cite{basilio2026} aplica a mesma cadeia de potência a irradiância horária do PVGIS em Pampilhosa da Serra, numa janela de sete dias a partir do dia 258, de 2016 a 2020. A potência sustentável aí indicada para essa janela (a energia recolhida a dividir pelo tempo da janela) é de 52,7, 53,3, 50,2, 36,8 e 36,8~W nos cinco anos, contra uma carga de 45~W (Tabela~3.9 desse relatório; não a recalculámos). Em dois dos cinco anos a potência sustentável fica abaixo da carga; num terceiro (2018) excede a carga, mas a aeronave ainda deixa 284~W\,h por servir ao longo da janela, porque a persistência depende também do armazenamento. Só 2016 e 2017 persistem, por isso a persistência muda de sinal de um ano para o seguinte com tempo normal. Isto apoia ler o resultado de céu limpo como frágil. Os fatores da cadeia mexem na margem noturna só alguns watt-hora (de 78 para 81~W\,h com estes valores) e deixam a frota inalterada, porque em agosto e em céu limpo a bateria enche durante o dia e a Fase dois desperdiça mais de mil watt-hora; com o tempo de 2019 e 2020 esse excedente desaparece.
 
 \section{Como se chega a cada número}
 
@@ -738,7 +738,7 @@ R.~Falck, J.~Chin, S.~Schnulo, J.~Burt, J.~Gray.
 \bibitem{basilio2026}
 R.~S. Basílio.
 \newblock Power electronics for a solar-powered UAV: design, control and closed-loop model-based validation of a maximum power point tracking converter.
-\newblock Relatório técnico independente, 2026 (versão v22). Repositório: \url{https://github.com/rodrigo-silva-basilio/uav_solar_avionics}
+\newblock Trabalho independente, dezembro de 2026. Repositório: \url{https://github.com/rodrigo-silva-basilio/uav_solar_avionics}, ficheiro \texttt{report/uav\_pdu\_report.pdf}.
 
 \bibitem{gray2019}
 J.~S. Gray, J.~T. Hwang, J.~R.~R.~A. Martins, K.~T. Moore, B.~A. Naylor.
